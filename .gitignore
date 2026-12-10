@@ -1,0 +1,22 @@
+node_modules/
+.env
+.env.local
+.pgdata/
+.pgpass.local
+.npm-cache/
+.chrome-profile*/
+.chrome-*.log
+pg-server.log
+pg-start.*
+.pgstart*
+.pgpw.tmp
+coverage/
+*.log
+.DS_Store
+Thumbs.db
+
+# Separate website app and local QA/screenshots artifacts
+vrushali_figma_website/
+vrushali_figma_website.zip
+.dsh-review/
+

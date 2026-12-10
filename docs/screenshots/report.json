@@ -1,0 +1,33 @@
+{
+  "base": "http://127.0.0.1:3000",
+  "captured": [
+    "desktop/dashboard",
+    "desktop/clients",
+    "desktop/client-detail",
+    "desktop/new-client",
+    "desktop/usage",
+    "desktop/notifications",
+    "desktop/history",
+    "desktop/settings",
+    "desktop/quotation",
+    "tablet/dashboard",
+    "tablet/clients",
+    "tablet/client-detail",
+    "tablet/new-client",
+    "tablet/usage",
+    "tablet/notifications",
+    "tablet/history",
+    "tablet/settings",
+    "tablet/quotation",
+    "mobile/dashboard",
+    "mobile/clients",
+    "mobile/client-detail",
+    "mobile/new-client",
+    "mobile/usage",
+    "mobile/notifications",
+    "mobile/history",
+    "mobile/settings",
+    "mobile/quotation"
+  ],
+  "problems": []
+}

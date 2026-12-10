@@ -1,0 +1,27 @@
+/* Website leads inbox */
+.leads-page .summary-grid { margin-bottom: 18px; }
+.leads-table { min-width: 860px; }
+.leads-table td { vertical-align: top; }
+.leads-table .lead-contact { display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+.leads-table .lead-contact a { color: var(--accent-strong); text-decoration: none; }
+.leads-table .lead-contact a:hover { text-decoration: underline; }
+.leads-table .lead-message {
+  max-width: 340px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.leads-table .lead-received { display: flex; flex-direction: column; gap: 2px; font-size: 12px; white-space: nowrap; }
+.leads-table .lead-received small { color: var(--muted-2); font-size: 10.5px; }
+.lead-status-select { width: 128px; }
+.leads-page .table-wrap { overflow-x: auto; }
+.leads-page .empty-state { margin: 0; border: 0; border-radius: 0; }
+
+@media (max-width: 760px) {
+  .leads-page .page-intro-actions { width: 100%; }
+  .leads-page .page-intro-actions .btn { width: 100%; }
+  .leads-page .table-wrap { overflow-x: auto; }
+  .leads-page .client-tabs { overflow-x: auto; max-width: 100%; }
+}
