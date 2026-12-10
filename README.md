@@ -227,9 +227,24 @@ public/
   js/                   SPA shell, views and shared UI helpers
 scripts/                db start/stop, smoke tests, screenshot QA
 docs/                   deployment guide + screenshots
+vrushali_figma_website/
+  project/              public Rayen Media website (Vite + React + TypeScript)
 ```
 
 Stack: Node.js 22, Express 4, PostgreSQL 17, vanilla ES modules (no build step), PDFKit, Nodemailer.
+
+### Rayen Media website
+
+The public website lives in [`vrushali_figma_website/project`](vrushali_figma_website/project) and is a separate Vite + React + TypeScript app with a statically prerendered SEO layer. It is served independently from the CRM and posts enquiries to the CRM's `/api/public/website-lead` endpoint (see [the website README](vrushali_figma_website/project/README.md)).
+
+```powershell
+cd vrushali_figma_website/project
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # dist/ + prerendered routes, sitemap and robots.txt
+```
+
+The website has its own `package.json`, `.env` and dependencies; run its scripts from that folder, not from the CRM root.
 
 A concise summary of every platform used — runtime, database, frontend, messaging providers, testing and deployment — is available in [docs/PLATFORMS.md](docs/PLATFORMS.md).
 

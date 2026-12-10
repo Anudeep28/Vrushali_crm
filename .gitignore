@@ -15,8 +15,12 @@ coverage/
 .DS_Store
 Thumbs.db
 
-# Separate website app and local QA/screenshots artifacts
-vrushali_figma_website/
+# Local QA/screenshots artifacts and the source zip of the website
 vrushali_figma_website.zip
 .dsh-review/
+
+# The Rayen Media website is tracked (vrushali_figma_website/project); its own
+# .gitignore covers node_modules, dist, .prerender, .env and *.local. Bolt
+# project metadata is local-only.
+vrushali_figma_website/project/.bolt/
 

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+# The XML sitemap will be published once the production domain is confirmed.

@@ -1,0 +1,110 @@
+[
+  {
+    "path": "/",
+    "title": "Rayen Media | Digital Marketing Agency in Pune",
+    "description": "Rayen Media is a creative digital marketing agency in Hadapsar, Pune offering digital marketing, social media, SEO, websites, branding, NFC smart cards and corporate gifting.",
+    "type": "website"
+  },
+  {
+    "path": "/about",
+    "title": "About Rayen Media | Digital Marketing Agency in Pune",
+    "description": "Meet Rayen Media — a small senior team building brands, websites and digital growth for businesses in Pune.",
+    "type": "website"
+  },
+  {
+    "path": "/services",
+    "title": "Services | Rayen Media",
+    "description": "Digital marketing, social media, SEO, website development, branding, NFC smart cards and corporate gifting from one Pune team.",
+    "type": "website"
+  },
+  {
+    "path": "/services/digital-marketing",
+    "title": "Digital Marketing in Pune | Rayen Media",
+    "description": "Strategy, SEO, Google and Meta Ads, and lead generation planned around your business goals. Rayen Media, Hadapsar, Pune.",
+    "type": "website"
+  },
+  {
+    "path": "/services/social-media-marketing",
+    "title": "Social Media Marketing in Pune | Rayen Media",
+    "description": "Content designed to connect with your audience on Instagram, Facebook, LinkedIn and YouTube. Rayen Media, Hadapsar, Pune.",
+    "type": "website"
+  },
+  {
+    "path": "/services/website-development",
+    "title": "Website Development in Pune | Rayen Media",
+    "description": "Fast, responsive business websites and landing pages, with SEO and analytics set up. Rayen Media, Hadapsar, Pune.",
+    "type": "website"
+  },
+  {
+    "path": "/services/branding-graphic-design",
+    "title": "Branding & Graphic Design in Pune | Rayen Media",
+    "description": "Logos, brand identity, brochures and creative design that make every touchpoint feel right. Rayen Media, Hadapsar, Pune.",
+    "type": "website"
+  },
+  {
+    "path": "/services/seo-services",
+    "title": "SEO Services in Pune | Rayen Media",
+    "description": "On-page, technical and local SEO that builds steady organic traffic and enquiries. Rayen Media, Hadapsar, Pune.",
+    "type": "website"
+  },
+  {
+    "path": "/services/nfc-smart-business-cards",
+    "title": "NFC Smart Business Cards in Pune | Rayen Media",
+    "description": "NFC and QR business cards linked to a digital profile with your phone, email, website and socials. Rayen Media, Hadapsar, Pune.",
+    "type": "website"
+  },
+  {
+    "path": "/services/corporate-gifts",
+    "title": "Corporate Branded Gifts in Pune | Rayen Media",
+    "description": "Welcome kits, festive hampers, event giveaways and logo-printed merchandise. Rayen Media, Hadapsar, Pune.",
+    "type": "website"
+  },
+  {
+    "path": "/work",
+    "title": "Concept Work | Rayen Media",
+    "description": "Illustrative concept work across websites, branding, campaigns, social, SEO and NFC cards from Rayen Media.",
+    "type": "website"
+  },
+  {
+    "path": "/blog",
+    "title": "Blog & Insights | Rayen Media",
+    "description": "Practical thinking on digital marketing, SEO, branding and growth for businesses in Pune.",
+    "type": "website"
+  },
+  {
+    "path": "/blog/how-to-choose-the-right-digital-marketing-agency-in-pune",
+    "title": "How to choose the right digital marketing agency in Pune | Rayen Media",
+    "description": "A practical guide to finding a partner who understands your business, not just your brief.",
+    "type": "article"
+  },
+  {
+    "path": "/blog/local-seo-checklist-for-pune-businesses",
+    "title": "The local SEO checklist for Pune businesses | Rayen Media",
+    "description": "The essential signals that help customers discover you when they are ready to buy.",
+    "type": "article"
+  },
+  {
+    "path": "/blog/7-signs-your-brand-is-ready-for-a-refresh",
+    "title": "7 signs your brand is ready for a refresh | Rayen Media",
+    "description": "How to tell the difference between a visual update and a brand that needs a new point of view.",
+    "type": "article"
+  },
+  {
+    "path": "/contact",
+    "title": "Contact Rayen Media | Digital Marketing Agency in Pune",
+    "description": "Call, WhatsApp or email Rayen Media in Hadapsar, Pune, or send an enquiry through the form.",
+    "type": "website"
+  },
+  {
+    "path": "/privacy",
+    "title": "Privacy Policy | Rayen Media",
+    "description": "How Rayen Media collects, uses and stores enquiry information.",
+    "type": "website"
+  },
+  {
+    "path": "/terms",
+    "title": "Terms & Conditions | Rayen Media",
+    "description": "Terms and conditions for using the Rayen Media website.",
+    "type": "website"
+  }
+]

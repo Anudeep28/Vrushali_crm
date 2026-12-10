@@ -1,0 +1,583 @@
+/* "One partner" assembly — scroll-scrubbed, two-column dark section on /services. */
+
+.assembly-section {
+  position: relative;
+  overflow: clip;
+  color: #e9e8f5;
+  background:
+    radial-gradient(60% 70% at 70% 30%, rgba(167, 27, 209, 0.2), transparent 70%),
+    linear-gradient(180deg, #12122c 0%, #1b1440 55%, #171735 100%);
+}
+
+/* The sticky stage stays pinned for the whole wrap height. The plates finish
+   assembling at 70% of the pinned scroll (ASSEMBLY_COMPLETE_AT in
+   ServiceAssemblySection.tsx); the remaining 30% is a hold where the finished
+   system stays fully open before the next section scrolls in. */
+.assembly-wrap {
+  position: relative;
+  height: 230vh;
+}
+
+.assembly-section--compact {
+  margin-top: 30px;
+}
+
+.assembly-section--compact .assembly-wrap {
+  height: 190vh;
+}
+
+.assembly-wrap.is-reduced {
+  height: 100vh;
+}
+
+.assembly-sticky {
+  --p: 0;
+  position: sticky;
+  top: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: 24px;
+  width: min(1200px, calc(100% - 64px));
+  height: 100vh;
+  margin: 0 auto;
+  padding: 112px 0 40px;
+}
+
+.assembly-copy {
+  position: relative;
+  z-index: 2;
+}
+
+.assembly-copy h2 {
+  margin: 0 0 14px;
+  color: #fff;
+  font-size: clamp(1.8rem, 2.9vw, 2.9rem);
+}
+
+.assembly-copy > p {
+  max-width: 430px;
+  margin: 0;
+  color: #b7b4d2;
+  font-size: 14px;
+  line-height: 1.72;
+}
+
+.assembly-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.assembly-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 40px;
+  max-width: 320px;
+}
+
+.assembly-progress-label {
+  color: #a09cc0;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.assembly-rail {
+  display: block;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.assembly-rail-fill {
+  display: block;
+  width: calc(var(--p) * 100%);
+  height: 100%;
+  background: linear-gradient(90deg, #8d7bff, #ff3ecb);
+}
+
+.assembly-steps {
+  display: flex;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.assembly-steps li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition: color 0.3s ease;
+}
+
+.assembly-steps li span {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.assembly-steps li.is-active {
+  color: #fff;
+}
+
+.assembly-steps li.is-active span {
+  color: #ff6ad9;
+}
+
+.assembly-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 600px;
+  perspective: 1500px;
+}
+
+.assembly-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(680px, 100%);
+  height: 300px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgba(167, 27, 209, 0.3), transparent 72%);
+  filter: blur(8px);
+  opacity: calc(0.25 + var(--p) * 0.75);
+}
+
+.assembly-scene {
+  position: relative;
+  pointer-events: none;
+  width: 100%;
+  max-width: 620px;
+  height: 560px;
+  transform-style: preserve-3d;
+  transform: rotateX(-8deg) rotateY(calc((var(--p) - 0.5) * 18deg)) scale(calc(0.94 + var(--p) * 0.06));
+}
+
+.assembly-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 600px;
+  height: 600px;
+  margin: -300px 0 0 -300px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 50%;
+  box-shadow: inset 0 0 80px rgba(167, 27, 209, 0.2);
+  transform: rotateX(74deg) scale(calc(0.65 + var(--p) * 0.35));
+  opacity: calc(0.15 + var(--p) * 0.85);
+}
+
+.assembly-ring::after {
+  content: '';
+  position: absolute;
+  inset: 9%;
+  border: 1px dashed rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+}
+
+.assembly-core {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 140px;
+  height: 140px;
+  margin: -70px 0 0 -70px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 24px;
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.14), rgba(167, 27, 209, 0.18));
+  box-shadow: 0 0 80px rgba(167, 27, 209, 0.35), inset 0 0 46px rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(6px);
+  opacity: calc(0.25 + var(--p) * 0.75);
+  transform: translateZ(calc(var(--p) * 18px)) rotateY(calc(var(--p) * -12deg));
+  transform-style: preserve-3d;
+}
+
+.assembly-core-badge {
+  display: grid;
+  place-items: center;
+  padding: 9px 13px;
+  border-radius: 12px;
+  background: #fbfbfe;
+  box-shadow: 0 10px 24px rgba(10, 6, 30, 0.35);
+}
+
+.assembly-core-badge img {
+  display: block;
+  width: 104px;
+  height: auto;
+}
+
+.assembly-core-label {
+  color: #f0c6ff;
+  font-size: 7.5px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.assembly-plate {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 156px;
+  height: 116px;
+  margin: -58px 0 0 -78px;
+  padding: 14px 15px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 26px 50px -28px rgba(0, 0, 0, 0.72);
+  color: var(--deep);
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: calc(0.82 + var(--q, 0) * 0.18);
+  transform-style: preserve-3d;
+  will-change: transform;
+  transform:
+    translate3d(calc((1 - var(--q, 0)) * var(--sx)), calc((1 - var(--q, 0)) * var(--sy)), calc((1 - var(--q, 0)) * var(--sz)))
+    rotate(calc((1 - var(--q, 0)) * var(--sr)))
+    translate3d(
+      calc(var(--q, 0) * var(--x)),
+      calc(var(--q, 0) * var(--y) - var(--lift, 0px)),
+      calc(var(--q, 0) * var(--z) + var(--liftz, 0px))
+    )
+    rotateY(calc(var(--q, 0) * var(--ry))) rotateZ(calc(var(--q, 0) * var(--rz)));
+  transition: background 200ms ease, box-shadow 200ms ease;
+}
+
+.assembly-plate:hover,
+.assembly-plate:focus-visible {
+  background: #fff;
+  box-shadow:
+    0 28px 52px -24px rgba(255, 62, 203, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.75);
+}
+
+.assembly-plate:hover .assembly-plate-title,
+.assembly-plate:focus-visible .assembly-plate-title {
+  color: var(--violet);
+}
+
+.assembly-plate:focus-visible {
+  outline: 3px solid #f6a8ff;
+  outline-offset: 4px;
+}
+
+.assembly-hint {
+  color: #918db6;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.assembly-plate-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.assembly-plate-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: linear-gradient(140deg, #efe9fc, #f8eaff);
+  color: var(--violet);
+}
+
+.assembly-plate-index {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  transition: opacity 160ms ease;
+}
+
+.assembly-plate-arrow {
+  position: absolute;
+  top: 11px;
+  right: 11px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: var(--violet);
+  background: #f0e8ff;
+  opacity: 0;
+  transform: translateY(2px);
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.assembly-plate:hover .assembly-plate-index,
+.assembly-plate:focus-visible .assembly-plate-index {
+  opacity: 0;
+}
+
+.assembly-plate:hover .assembly-plate-arrow,
+.assembly-plate:focus-visible .assembly-plate-arrow {
+  opacity: 1;
+  transform: none;
+}
+
+.assembly-plate-title {
+  color: #2b2a44;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.assembly-glow,
+.assembly-ring,
+.assembly-core {
+  pointer-events: none;
+}
+
+.assembly-wrap.is-reduced .assembly-scene {
+  translate: 0 -14px;
+}
+
+@media (max-width: 1120px) {
+  .assembly-copy h2 {
+    font-size: 2rem;
+  }
+
+  .assembly-plate {
+    width: 140px;
+    height: 108px;
+    margin: -54px 0 0 -70px;
+    padding: 13px 14px;
+  }
+
+  .assembly-plate-title {
+    font-size: 10.5px;
+  }
+
+  .assembly-plate-icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .assembly-plate-index {
+    font-size: 8.5px;
+  }
+
+  .assembly-plate-arrow {
+    width: 17px;
+    height: 17px;
+  }
+
+  .assembly-core {
+    width: 124px;
+    height: 124px;
+    margin: -62px 0 0 -62px;
+  }
+
+  .assembly-ring {
+    width: 520px;
+    height: 520px;
+    margin: -260px 0 0 -260px;
+  }
+}
+
+@media (max-width: 900px) {
+  .assembly-sticky {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 8px;
+    padding: 96px 0 24px;
+  }
+
+  .assembly-stage {
+    order: 1;
+    min-height: 0;
+  }
+
+  .assembly-copy {
+    order: 2;
+  }
+
+  .assembly-copy h2 {
+    font-size: 1.65rem;
+  }
+
+  .assembly-copy > p {
+    font-size: 12.5px;
+    max-width: 100%;
+  }
+
+  .assembly-scene {
+    height: 340px;
+    max-width: 100%;
+  }
+
+  .assembly-ring {
+    width: 420px;
+    height: 420px;
+    margin: -210px 0 0 -210px;
+  }
+
+  .assembly-core {
+    width: 88px;
+    height: 88px;
+    margin: -44px 0 0 -44px;
+    border-radius: 18px;
+  }
+
+  .assembly-core-badge {
+    padding: 6px 9px;
+    border-radius: 10px;
+  }
+
+  .assembly-core-badge img {
+    width: 62px;
+  }
+
+  .assembly-core-label {
+    font-size: 6px;
+    letter-spacing: 0.18em;
+  }
+
+  .assembly-plate {
+    width: 96px;
+    height: 96px;
+    margin: -48px 0 0 -48px;
+    padding: 11px;
+    gap: 7px;
+  }
+
+  .assembly-plate-title {
+    font-size: 9.5px;
+  }
+
+  .assembly-plate-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+  }
+
+  .assembly-plate-index {
+    font-size: 8px;
+  }
+
+  .assembly-plate-arrow {
+    top: 9px;
+    right: 9px;
+    width: 15px;
+    height: 15px;
+  }
+
+  .assembly-progress {
+    margin-top: 20px;
+  }
+
+  .assembly-actions {
+    margin-top: 18px;
+  }
+}
+
+@media (max-width: 460px) {
+  .assembly-sticky {
+    padding-top: 84px;
+  }
+
+  .assembly-copy h2 {
+    font-size: 1.5rem;
+  }
+
+  .assembly-actions .button {
+    flex: 1 1 auto;
+    padding: 0 14px;
+    font-size: 11.5px;
+  }
+
+  .assembly-ring {
+    width: 340px;
+    height: 340px;
+    margin: -170px 0 0 -170px;
+  }
+
+  .assembly-plate {
+    width: 92px;
+    height: 92px;
+    margin: -46px 0 0 -46px;
+    padding: 10px;
+  }
+
+  .assembly-plate-icon {
+    width: 25px;
+    height: 25px;
+  }
+
+  .assembly-plate-index {
+    display: none;
+  }
+
+  .assembly-core {
+    width: 80px;
+    height: 80px;
+    margin: -40px 0 0 -40px;
+  }
+
+  .assembly-core-badge {
+    padding: 5px 8px;
+    border-radius: 9px;
+  }
+
+  .assembly-core-badge img {
+    width: 54px;
+  }
+
+  .assembly-core-label {
+    font-size: 5.5px;
+  }
+}
+
+@media (max-width: 360px) {
+  .assembly-plate {
+    width: 84px;
+    height: 84px;
+    margin: -42px 0 0 -42px;
+    padding: 9px;
+    gap: 6px;
+  }
+
+  .assembly-plate-title {
+    font-size: 9px;
+  }
+
+  .assembly-plate-icon {
+    width: 23px;
+    height: 23px;
+    border-radius: 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assembly-plate,
+  .assembly-core,
+  .assembly-ring,
+  .assembly-glow,
+  .assembly-scene {
+    transition: none !important;
+  }
+}

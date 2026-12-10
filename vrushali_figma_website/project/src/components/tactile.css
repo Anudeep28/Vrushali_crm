@@ -1,0 +1,88 @@
+/* Micro-3D interactive layer — tilt, glare and magnetic CTAs.
+   CSS-only; JS (InteractiveLayer) only supplies pointer values. */
+
+.services-grid .service-card.tactile-enabled,
+.project-grid .project-card.tactile-enabled,
+.blog-grid .blog-card.tactile-enabled {
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease;
+  will-change: transform;
+}
+
+.services-grid .service-card.tactile-enabled.is-tilting,
+.project-grid .project-card.tactile-enabled.is-tilting,
+.blog-grid .blog-card.tactile-enabled.is-tilting {
+  transition: transform 0.08s linear, box-shadow 0.2s ease;
+  box-shadow: 0 26px 48px -26px rgba(45, 32, 101, 0.32);
+  z-index: 2;
+}
+
+.services-grid .service-card.tactile-enabled::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  background: radial-gradient(
+    240px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.72),
+    rgba(167, 27, 209, 0.06) 45%,
+    transparent 70%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.services-grid .service-card.tactile-enabled.is-tilting::after {
+  opacity: 0.35;
+}
+
+.project-grid .project-card.tactile-enabled .project-visual::after,
+.blog-grid .blog-card.tactile-enabled .blog-card-image::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: radial-gradient(
+    230px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.5),
+    rgba(167, 27, 209, 0.08) 45%,
+    transparent 70%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.project-grid .project-card.tactile-enabled.is-tilting .project-visual::after,
+.blog-grid .blog-card.tactile-enabled.is-tilting .blog-card-image::after {
+  opacity: 0.75;
+}
+
+.magnetic-cta {
+  will-change: transform;
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tactile-enabled,
+  .magnetic-cta {
+    transition: none !important;
+    transform: none !important;
+  }
+
+  .tactile-enabled::after,
+  .tactile-enabled .project-visual::after,
+  .tactile-enabled .blog-card-image::after {
+    display: none !important;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .tactile-enabled::after,
+  .tactile-enabled .project-visual::after,
+  .tactile-enabled .blog-card-image::after {
+    display: none;
+  }
+}
