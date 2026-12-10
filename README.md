@@ -114,6 +114,13 @@ If the laptop's LAN IP changes, update `APP_URL` and restart. For clients outsid
 * Welcome and completion messages are deduplicated: completing the same work twice does not notify the client twice.
 * **Thank-you note:** when every piece of the client's scope is complete (all services completed, none open), one warm thank-you note is queued for WhatsApp and email. It is editable in **Settings → Message templates → Thank-you note**, can be switched off in **Settings → Notifications**, is sent only once per engagement, and is personalised with the client name, business, services worked on, total and project link. Marking the client completed directly (which closes remaining work) also sends it; moving the client to history later does not send it twice.
 
+### How website leads sync
+
+* The website saves every enquiry to Supabase first, then posts a copy to the CRM at `/api/public/website-lead`. Successful copies appear in **Website leads** and trigger the owner email.
+* If the CRM is stopped, restarted or temporarily unreachable, the website queues the CRM copy in the visitor’s browser and retries it on the next page load, when the browser comes back online, or when the visitor returns to the tab. Retries carry the same `clientLeadId`, so the CRM stores each enquiry once.
+* A lead that failed while the CRM was down is **not lost**: it remains in Supabase (`enquiries`) and the browser queue. If the browser queue was cleared, copy the row from the Supabase dashboard into the CRM (or import it with a Supabase service-role key).
+* The public endpoint is protected by a 10-per-10-minutes per-IP rate limit, a honeypot and optional `WEBSITE_LEAD_TOKEN`; the CRM database also has a unique index on `client_lead_id`.
+
 ### How NFC cards work
 
 * Use **NFC cards → New card** to create a digital card, optionally linking it to a client. Profile fields fall back to the linked client’s name, business, phone, email and address.

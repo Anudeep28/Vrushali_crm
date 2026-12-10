@@ -46,6 +46,8 @@ websiteLeadPublicRouter.post(
     const service = String(body.service ?? 'General').trim().slice(0, 120) || 'General';
     const pageUrl = String(body.pageUrl ?? body.page_url ?? '').trim().slice(0, 500);
     const utm = body.utm && typeof body.utm === 'object' ? body.utm : {};
+    const rawClientLeadId = String(body.clientLeadId ?? body.client_lead_id ?? '').trim();
+    const clientLeadId = /^[A-Za-z0-9-]{8,80}$/.test(rawClientLeadId) ? rawClientLeadId : null;
 
     // Honeypot hit: pretend it worked, write nothing.
     if (String(body.company_website ?? '').trim()) {
@@ -57,11 +59,19 @@ websiteLeadPublicRouter.post(
     if (!isEmail(email) || email.length > 200) throw badRequest('Please enter a valid email address.');
 
     const lead = await queryOne(
-      `INSERT INTO website_leads (full_name, mobile, email, message, service, page_url, utm)
-       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)
+      `INSERT INTO website_leads (full_name, mobile, email, message, service, page_url, utm, client_lead_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8)
+       ON CONFLICT (client_lead_id) DO NOTHING
        RETURNING *`,
-      [fullName, mobile, email, message, service, pageUrl, JSON.stringify(utm)],
+      [fullName, mobile, email, message, service, pageUrl, JSON.stringify(utm), clientLeadId],
     );
+
+    // A retry of the same browser submission already reached the CRM.
+    if (!lead && clientLeadId) {
+      const existing = await queryOne('SELECT id FROM website_leads WHERE client_lead_id = $1', [clientLeadId]);
+      if (existing) return res.status(200).json({ ok: true, id: existing.id, duplicate: true, delivery: 'skipped' });
+    }
+    if (!lead) throw new Error('Could not save the website lead.');
 
     let delivery = 'skipped';
     try {
