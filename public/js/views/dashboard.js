@@ -21,6 +21,36 @@ const urgencyCopy = (count) => {
   return `${number(count)} ${count === 1 ? 'thing needs' : 'things need'} your attention.`;
 };
 
+/* Client-group open state, remembered per client. A group with no stored
+   preference falls back to the server's default_open (true when it holds
+   overdue or due-today work), so urgent work is never hidden behind a click. */
+const GROUP_STATE_KEY = 'rayen.dashboard.groups';
+
+function readGroupState() {
+  try {
+    const raw = localStorage.getItem(GROUP_STATE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function groupExpanded(clientId, defaultOpen) {
+  const map = readGroupState();
+  if (Object.prototype.hasOwnProperty.call(map, clientId)) return Boolean(map[clientId]);
+  return Boolean(defaultOpen);
+}
+
+function setGroupExpanded(clientId, open) {
+  try {
+    const map = readGroupState();
+    map[clientId] = open;
+    localStorage.setItem(GROUP_STATE_KEY, JSON.stringify(map));
+  } catch {
+    /* private mode — toggling still works for this view */
+  }
+}
+
 function greeting(name) {
   const hour = new Date().getHours();
   const first = String(name || 'there').split(' ')[0];
@@ -29,26 +59,50 @@ function greeting(name) {
   return `Good evening, ${first}`;
 }
 
-function priorityRow(item) {
-  const due = { label: item.due_label, tone: item.due_tone };
+/* A service line: just the name and when it is due. */
+function serviceRow(item) {
   return html`
-    <a class="priority-row" href="#/clients/${item.client_id}" data-bucket="${item.bucket}">
-      <span class="priority-stripe bucket-${item.bucket}"></span>
-      <span class="priority-main">
-        <span class="priority-title">${item.service_name}</span>
-        <span class="priority-sub">${item.client_name}${item.business_name ? ` · ${item.business_name}` : ''}</span>
-      </span>
-      <span class="priority-tags">
-        ${priorityBadge(item.priority)}
-        ${statusBadge(item.status)}
-      </span>
-      <span class="priority-due">
-        <span class="badge badge-${due.tone}">${due.label}</span>
-        <small>${item.service_type_label}</small>
-      </span>
-      <span class="priority-value tabular">${money(item.total_amount)}</span>
-      <span class="priority-chevron">${icon('chevron-right')}</span>
+    <a class="group-service" href="#/clients/${item.client_id}" data-bucket="${item.bucket}">
+      <span class="group-service-name">${item.short_name || item.service_name}</span>
+      <span class="badge badge-${item.due_tone} group-service-due">${item.due_label}</span>
     </a>
+  `;
+}
+
+/* A client group: header row + collapsible service list. */
+function clientGroupRow(group) {
+  const open = groupExpanded(group.client_id, group.default_open);
+  const headline = group.business_name || group.client_name;
+  const urgentCount = (group.overdue_count || 0) + (group.due_today_count || 0);
+  return html`
+    <div class="client-group ${open ? 'is-open' : ''}" data-client-group="${group.client_id}">
+      <div class="group-head">
+        <button
+          class="group-toggle"
+          type="button"
+          data-action="toggle-client-group"
+          data-id="${group.client_id}"
+          aria-expanded="${open ? 'true' : 'false'}"
+        >
+          <span class="group-chevron">${icon('chevron-right')}</span>
+          <span class="group-main">
+            <span class="group-title">${headline}</span>
+            <span class="group-sub">
+              ${group.service_count} ${group.service_count === 1 ? 'service' : 'services'}
+              ${urgentCount
+                ? html`<span class="group-urgent">${urgentCount} need${urgentCount === 1 ? 's' : ''} attention</span>`
+                : ''}
+            </span>
+          </span>
+        </button>
+        <a class="group-open-client" href="#/clients/${group.client_id}" title="Open client" aria-label="Open client">${icon('arrow-up-right')}</a>
+      </div>
+      <div class="group-services">
+        <div class="group-services-inner">
+          ${group.services.map(serviceRow)}
+        </div>
+      </div>
+    </div>
   `;
 }
 
@@ -106,6 +160,7 @@ export default {
     const data = await api('/dashboard');
     const stats = data.stats || {};
     const priorities = data.priorities || [];
+    const groups = data.client_groups || [];
     const business = data.business || ctx.settings?.business || {};
     const previewDelivery = Boolean(
       ctx.system?.providers?.email?.simulated || ctx.system?.providers?.whatsapp?.simulated
@@ -201,12 +256,12 @@ export default {
                 </div>
               </div>
               <div class="priority-list" id="priority-list">
-                ${priorities.length
-                  ? priorities.map(priorityRow)
+                ${groups.length
+                  ? groups.map(clientGroupRow)
                   : emptyState({
                       icon: 'check-circle',
                       title: 'No open work right now',
-                      text: 'When you add work for a client it will appear here, sorted by due date.',
+                      text: 'When you add work for a client it will appear here, grouped by client.',
                       action: html`<a class="btn btn-primary" href="#/clients/new">${icon('plus')} Add your first client</a>`
                     })}
               </div>
@@ -351,19 +406,42 @@ export default {
 
     const list = root.querySelector('#priority-list');
     const filterEmpty = root.querySelector('#priority-filter-empty');
+
+    /* Filtering now happens at the SERVICE level: a group stays visible if any
+       of its services matches, and non-matching services are hidden inside it.
+       A group whose services all filter out is hidden entirely. */
     root.querySelectorAll('.priority-filters button').forEach((button) => {
       button.addEventListener('click', () => {
         const filter = button.dataset.filter;
         root.querySelectorAll('.priority-filters button').forEach((item) => item.classList.toggle('active', item === button));
-        let visible = 0;
-        list.querySelectorAll('.priority-row').forEach((row) => {
-          const show = filter === 'all' || row.dataset.bucket === filter;
-          row.hidden = !show;
-          if (show) visible += 1;
+        let visibleRows = 0;
+        list.querySelectorAll('.client-group').forEach((group) => {
+          let groupVisible = 0;
+          group.querySelectorAll('.group-service').forEach((row) => {
+            const show = filter === 'all' || row.dataset.bucket === filter;
+            row.hidden = !show;
+            if (show) groupVisible += 1;
+          });
+          group.hidden = groupVisible === 0;
+          visibleRows += groupVisible;
         });
-        filterEmpty.hidden = visible > 0;
-        list.hidden = visible === 0;
+        filterEmpty.hidden = visibleRows > 0;
+        list.hidden = visibleRows === 0;
       });
+    });
+
+    /* Expand / collapse a client group. Pure view state, remembered per client.
+       Animation is driven entirely by the .is-open class (CSS grid 0fr -> 1fr),
+       so no height measurement is needed here. */
+    list.addEventListener('click', (event) => {
+      const trigger = event.target.closest('[data-action="toggle-client-group"]');
+      if (!trigger) return;
+      const group = trigger.closest('.client-group');
+      if (!group) return;
+      const willOpen = !group.classList.contains('is-open');
+      group.classList.toggle('is-open', willOpen);
+      trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      setGroupExpanded(trigger.dataset.id, willOpen);
     });
   }
 };

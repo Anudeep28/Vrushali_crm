@@ -31,6 +31,23 @@ function summaryCards(clients, status) {
   const total = clients.reduce((sum, client) => sum + Number(client.total_amount || 0), 0);
   const openWorks = clients.reduce((sum, client) => sum + Number(client.open_count || 0), 0);
   const overdue = clients.reduce((sum, client) => sum + Number(client.overdue_count || 0), 0);
+  if (status === 'lead') {
+    const dueNow = clients.filter(
+      (client) => client.next_follow_up_at && new Date(client.next_follow_up_at) <= new Date()
+    ).length;
+    const nearStale = clients.filter((client) => Number(client.follow_up_count || 0) >= 4).length;
+    const thisMonth = clients.filter((client) => {
+      const when = new Date(client.created_at);
+      const now = new Date();
+      return when.getMonth() === now.getMonth() && when.getFullYear() === now.getFullYear();
+    }).length;
+    return html`
+      ${statCard({ label: 'Leads in pipeline', value: number(clients.length), icon: 'users', tone: 'accent', foot: 'Discussions ongoing' })}
+      ${statCard({ label: 'Follow-up due', value: number(dueNow), icon: 'alert', tone: dueNow ? 'danger' : 'success', foot: dueNow ? 'Nudge sent to team' : 'All followed up' })}
+      ${statCard({ label: 'Near stale', value: number(nearStale), icon: 'clock', tone: nearStale ? 'warning' : 'info', foot: '4+ nudges sent' })}
+      ${statCard({ label: 'Added this month', value: number(thisMonth), icon: 'calendar', tone: 'info', foot: 'New enquiries' })}
+    `;
+  }
   if (status === 'completed') {
     const thisMonth = clients.filter((client) => {
       if (!client.completed_at) return false;
@@ -69,6 +86,28 @@ function clientRow(client, status) {
           ${client.is_sample ? html`<span class="badge badge-muted tiny-badge">Sample</span>` : ''}
         </div>
       </td>
+      ${status === 'lead'
+        ? html`
+            <td data-label="Stage">
+              <span class="badge badge-warning tiny-badge">Lead</span>
+              ${client.lead_source ? html`<span class="muted small"> · ${client.lead_source}</span>` : ''}
+            </td>
+            <td data-label="Follow-up">
+              ${client.next_follow_up_at
+                ? html`<span class="badge ${dueMeta(client.next_follow_up_at).badgeClass}">${dueMeta(client.next_follow_up_at).label}</span>`
+                : html`<span class="muted">—</span>`}
+              <span class="muted small"> · nudge ${number(client.follow_up_count || 0)}/5</span>
+            </td>
+            <td data-label="Added" class="right">
+              <span class="cell-strong tabular">${date(client.created_at)}</span>
+            </td>
+            <td data-label="Next meeting">
+              <span class="nowrap">${meeting}</span>
+            </td>
+            <td class="row-chevron">${icon('chevron-right')}</td>
+          </tr>
+        `
+        : html`
       <td data-label="Work">
         <span class="work-chip">
           <strong>${number(client.open_count || 0)}</strong> open
@@ -89,10 +128,30 @@ function clientRow(client, status) {
       </td>
       <td class="row-chevron">${icon('chevron-right')}</td>
     </tr>
+      `}
   `;
 }
 
-function emptyMarkup(status) {
+function emptyMarkup(status, { query = '' } = {}) {
+  // A filtered empty result is a different situation from an empty workspace:
+  // the fix is clearing the search, not adding a client. (Twenty's
+  // RecordIndexEmptyState makes the same distinction.)
+  if (query) {
+    return emptyState({
+      icon: 'search',
+      title: `No results for “${query}”`,
+      text: 'Nothing matches that search. Check the spelling, or clear it to see everything again.',
+      action: html`<button class="btn btn-outline" type="button" id="clients-clear-search">${icon('x')} Clear search</button>`
+    });
+  }
+  if (status === 'lead') {
+    return emptyState({
+      icon: 'users',
+      title: 'No leads in the pipeline',
+      text: 'Add an enquiry that is still in discussion. The CRM will nudge you every 3 days until you confirm them or the lead goes stale.',
+      action: html`<a class="btn btn-primary" href="#/clients/new">${icon('plus')} Add a lead</a>`
+    });
+  }
   if (status === 'completed') {
     return emptyState({
       icon: 'folder',
@@ -124,7 +183,7 @@ export default {
           ]
         : SORT_OPTIONS,
       clients: [],
-      counts: { active: 0, completed: 0, archived: 0 },
+      counts: { lead: 0, active: 0, completed: 0, archived: 0 },
       pagination: { total: 0, page: 1, limit: 200, hasMore: false }
     };
 
@@ -150,10 +209,10 @@ export default {
       ? html``
       : html`
           <div class="client-tabs" role="tablist" aria-label="Client status">
-            ${['active', 'completed', 'archived'].map(
+            ${['lead', 'active', 'completed', 'archived'].map(
               (status) => html`
                 <button class="client-tab ${state.status === status ? 'active' : ''}" type="button" data-status="${status}" role="tab">
-                  ${status === 'active' ? 'Active' : status === 'completed' ? 'Completed' : 'Archived'}
+                  ${status === 'lead' ? 'Leads' : status === 'active' ? 'Active' : status === 'completed' ? 'Completed' : 'Archived'}
                   <span class="tab-count" data-count="${status}">${state.counts[status] ?? 0}</span>
                 </button>
               `
@@ -198,12 +257,23 @@ export default {
             <table class="table clients-table">
               <thead>
                 <tr>
-                  <th>Client</th>
-                  <th>Work</th>
-                  <th>${state.status === 'completed' ? 'Completed' : 'Next due'}</th>
-                  <th class="right">Quote value</th>
-                  <th>${state.status === 'completed' ? 'Scope' : 'Next meeting'}</th>
-                  <th class="row-chevron"></th>
+                  ${state.status === 'lead'
+                    ? html`
+                        <th>Lead</th>
+                        <th>Stage</th>
+                        <th>Next follow-up</th>
+                        <th class="right">Added</th>
+                        <th>Next meeting</th>
+                        <th class="row-chevron"></th>
+                      `
+                    : html`
+                        <th>Client</th>
+                        <th>Work</th>
+                        <th>${state.status === 'completed' ? 'Completed' : 'Next due'}</th>
+                        <th class="right">Quote value</th>
+                        <th>${state.status === 'completed' ? 'Scope' : 'Next meeting'}</th>
+                        <th class="row-chevron"></th>
+                      `}
                 </tr>
               </thead>
               <tbody id="clients-body">${state.clients.map((client) => clientRow(client, state.status))}</tbody>
@@ -227,9 +297,14 @@ export default {
 
     function renderRows() {
       tbody.innerHTML = state.clients.map((client) => clientRow(client, state.status)).join('');
-      empty.innerHTML = emptyMarkup(state.status).toString();
+      empty.innerHTML = emptyMarkup(state.status, { query: state.q }).toString();
       empty.hidden = state.clients.length > 0;
       tableWrap.hidden = state.clients.length === 0;
+      root.querySelector('#clients-clear-search')?.addEventListener('click', () => {
+        searchInput.value = '';
+        state.q = '';
+        reload();
+      });
       const total = state.pagination?.total ?? state.clients.length;
       const shown = state.clients.length;
       countLabel.textContent =
@@ -237,6 +312,19 @@ export default {
           ? `${shown} of ${total} ${pluralize(total, 'client')} shown — search to narrow the list`
           : `${total} ${pluralize(total, 'client')}`;
       bindRows();
+    }
+
+    /* Show placeholder rows shaped like the table while a reload is in flight,
+       instead of leaving stale rows up or blanking the card. */
+    function showSkeleton() {
+      tbody.innerHTML = Array.from(
+        { length: 5 },
+        () => html`<tr class="skeleton-tr">
+          ${Array.from({ length: 6 }, () => html`<td><span class="skeleton skeleton-cell"></span></td>`)}
+        </tr>`
+      ).join('');
+      tableWrap.hidden = false;
+      empty.hidden = true;
     }
 
     function bindRows() {
@@ -263,16 +351,20 @@ export default {
       }
     };
 
-    searchInput.addEventListener(
-      'input',
-      debounce(() => {
-        state.q = searchInput.value.trim();
-        reload();
-      }, 260)
-    );
+    /* Debounced search: skeleton on the leading edge, reload on the trail. */
+    const runSearch = debounce(async () => {
+      state.q = searchInput.value.trim();
+      await reload();
+    }, 260);
+
+    searchInput.addEventListener('input', () => {
+      showSkeleton();
+      runSearch();
+    });
 
     sortSelect.addEventListener('change', () => {
       state.sort = sortSelect.value;
+      showSkeleton();
       reload();
     });
 
@@ -284,6 +376,7 @@ export default {
         const header = root.querySelectorAll('.clients-table thead th');
         if (header[2]) header[2].textContent = state.status === 'completed' ? 'Completed' : 'Next due';
         if (header[4]) header[4].textContent = state.status === 'completed' ? 'Scope' : 'Next meeting';
+        showSkeleton();
         reload();
       });
     });

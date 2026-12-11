@@ -11,19 +11,22 @@ import {
 } from './ui.js';
 import dashboardView from './views/dashboard.js';
 import clientsView from './views/clients.js';
+import leadsBoardView from './views/leads-board.js';
 import clientDetailView from './views/client-detail.js';
 import clientFormView from './views/client-form.js';
-import leadsView from './views/leads.js';
-import nfcView from './views/nfc.js';
 import usageView from './views/usage.js';
 import notificationsView from './views/notifications.js';
 import settingsView from './views/settings.js';
+import websiteLeadsView from './views/leads.js';
+import nfcView from './views/nfc.js';
+import { createCommandPalette } from './palette.js';
 
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', href: '#/dashboard', route: 'dashboard' },
-  { id: 'leads', label: 'Website leads', icon: 'mail', href: '#/leads', route: 'leads' },
+  { id: 'website-leads', label: 'Website leads', icon: 'mail', href: '#/website-leads', route: 'website-leads' },
   { id: 'nfc', label: 'NFC cards', icon: 'nfc', href: '#/nfc', route: 'nfc' },
   { id: 'clients', label: 'Clients', icon: 'users', href: '#/clients', route: 'clients' },
+  { id: 'leads', label: 'Leads', icon: 'target', href: '#/leads', route: 'leads' },
   { id: 'history', label: 'History', icon: 'folder', href: '#/history', route: 'history' },
   { id: 'usage', label: 'Usage & costs', icon: 'chart', href: '#/usage', route: 'usage' },
   { id: 'notifications', label: 'Messages', icon: 'bell', href: '#/notifications', route: 'notifications' },
@@ -40,10 +43,11 @@ const BOTTOM_ITEMS = [
 
 const ROUTES = [
   { name: 'dashboard', pattern: /^\/?dashboard\/?$/, title: 'Dashboard', view: dashboardView },
-  { name: 'leads', pattern: /^\/?leads\/?$/, title: 'Website leads', view: leadsView },
+  { name: 'website-leads', pattern: /^\/?website-leads\/?$/, title: 'Website leads', view: websiteLeadsView },
   { name: 'nfc', pattern: /^\/?nfc\/?$/, title: 'NFC cards', view: nfcView },
   { name: 'nfc-detail', pattern: /^\/?nfc\/([0-9a-f-]{36})\/?$/i, title: 'NFC card', view: nfcView },
   { name: 'clients', pattern: /^\/?clients\/?$/, title: 'Clients', view: clientsView },
+  { name: 'leads', pattern: /^\/?leads\/?$/, title: 'Leads', view: leadsBoardView },
   { name: 'client-new', pattern: /^\/?clients\/new\/?$/, title: 'New client', view: clientFormView },
   { name: 'client-detail', pattern: /^\/?clients\/([0-9a-f-]{36})\/?$/i, title: 'Client', view: clientDetailView },
   { name: 'history', pattern: /^\/?history\/?$/, title: 'Completed history', view: clientsView, props: { status: 'completed', history: true } },
@@ -84,6 +88,7 @@ const state = {
 
 let alertTimer = null;
 let searchCache = null;
+let commandPalette = null;
 
 function repoInitials() {
   return initials(state.user?.name || 'Admin');
@@ -113,6 +118,11 @@ function buildNav() {
 
 function buildTopbar() {
   shell.topActions.innerHTML = html`
+    <button class="topbar-search" id="cmdk-trigger" type="button" title="Search (⌘K)" aria-label="Search clients and pages">
+      ${icon('search')}
+      <span class="topbar-search-label">Search…</span>
+      <kbd class="topbar-kbd">⌘K</kbd>
+    </button>
     <button class="icon-btn alert-btn" id="alerts-btn" type="button" title="Notification centre" aria-label="Notification centre">
       ${icon('bell')}
       <span class="alert-dot" data-alert-badge hidden></span>
@@ -125,6 +135,7 @@ function buildTopbar() {
   document.getElementById('alerts-btn')?.addEventListener('click', () => {
     window.location.hash = '#/notifications';
   });
+  document.getElementById('cmdk-trigger')?.addEventListener('click', () => commandPalette?.open());
 }
 
 function hydrateUser() {
@@ -384,6 +395,14 @@ function attachShellEvents() {
   });
 }
 
+/* Placeholder until `ctx` exists (declared below); boot() swaps in the real
+   palette once the session is known, so the ⌘K listener is live immediately. */
+commandPalette = {
+  open: () => {},
+  close: () => {},
+  isOpen: () => false
+};
+
 async function boot() {
   try {
     const session = await fetchSession();
@@ -409,6 +428,7 @@ async function boot() {
     buildNav();
     buildTopbar();
     hydrateUser();
+    commandPalette = createCommandPalette({ ctx });
     attachShellEvents();
     updateAlertBadges();
     refreshAlerts();

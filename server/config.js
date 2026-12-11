@@ -19,7 +19,7 @@ const port = int(env.APP_PORT, 3000);
 const appUrl = (env.APP_URL || `http://localhost:${port}`).replace(/\/+$/, '');
 const databaseUrl =
   env.DATABASE_URL ||
-  `postgresql://crm_admin:${encodeURIComponent('VrushaliCRM#Local2026')}@127.0.0.1:5434/vrushali_crm`;
+  'postgresql://crm_admin:CHANGE_ME@127.0.0.1:5434/vrushali_crm';
 
 export const config = {
   root,

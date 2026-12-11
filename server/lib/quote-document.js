@@ -1156,6 +1156,7 @@ export function renderQuoteHtml(data) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="${escapeHtml(business.accent)}">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="description" content="${escapeHtml(metaDescription)}">
 <title>${escapeHtml(documentTitle)}</title>
 <style>${buildThemeStyles(business)}${STYLES}</style>
@@ -1291,7 +1292,7 @@ export async function buildQuotePdf(data) {
           Title: `Quotation ${model.quoteNumber || ''} - ${model.business.name}`.replace(/\s+/g, ' ').trim(),
           Author: model.business.name,
           Subject: `Quotation ${model.quoteNumber || ''} for ${model.client.business_name || model.client.name}`.replace(/\s+/g, ' ').trim(),
-          Creator: 'Vrushali CRM'
+          Creator: 'Rayen Media CRM'
         }
       });
     } catch (error) {

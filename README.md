@@ -12,14 +12,17 @@ Built for a laptop first (Windows + PostgreSQL), responsive on desktop, tablet a
 
 | Area | What you get |
 | --- | --- |
-| **Clients** | New client form with name, business, mobile, email, address, next meeting and notes. |
+| **Clients** | New client form with name, business, mobile, email, address, next meeting and notes. Save as a **lead / in discussion** or as a confirmed client; the client list has lead, active, completed and archived tabs with search and sorting. |
+| **Leads pipeline** | A board that groups leads by what needs doing next — due now, this week, scheduled, cooling, unscheduled — with follow-up reminders. Confirm a lead to create its quotation and send the welcome note, snooze the next nudge, chase it now, or archive it. |
+| **Tasks & working notes** | Per-service checklist tasks (add, tick off, edit, due date) and a private, timestamped working journal for each service. Both are internal-only: they never appear on a quotation, PDF or client email. |
 | **Website leads** | Enquiries captured from the public Rayen Media website, with contact links, status triage, owner email notification and CSV export. |
 | **NFC cards** | Tap-to-open digital business cards. The tag stores only a short `/c/<token>` link; the profile, active/revoked status, tap log and card enquiries live in the CRM. Includes Web NFC writing on supported phones, contact-card download and per-card lead capture. |
-| **Work & services** | Multiple services per client from a 17-service catalogue plus custom services. Each has status, priority, service type (one-time, short-term, long-term, monthly, weekly, daily), editable due date, vendor/outsourced business, outsourced amount, your quoted amount and auto-calculated total. |
-| **Software & subscriptions** | Unlimited software rows per service with vendor, subscription amount and billing cycle (weekly/monthly/quarterly/yearly/one-time). |
+| **Work & services** | Multiple services per client from a 17-service catalogue plus custom services. Each has status, priority, service type (one-time, short-term, long-term, monthly, weekly, daily), editable due date, optional short name, vendor/outsourced business, outsourced amount, your quoted amount and auto-calculated total. |
+| **Software & subscriptions** | Unlimited software rows per service with vendor, subscription amount and billing cycle (weekly/monthly/quarterly/yearly/one-time). A line can be subscription-based, pay-as-you-go or both; ad-hoc purchases (API credits, top-ups) are recorded against the line for internal cost tracking. |
 | **Quotations** | Automatic quote number, branded public quotation page and PDF, itemised services and totals, configurable tax, validity, terms and payment terms. |
-| **Client notifications** | On client creation, a welcome message plus the quotation is prepared for **WhatsApp and email**. When a work item is completed, a completion message is prepared for both channels. When the **last piece of work is finished**, a warm, personalised thank-you note is sent once on WhatsApp and email. |
-| **Dashboard** | Overdue, due today and due-this-week counts, a priority queue, outsourced deliveries expected today with the vendor name, upcoming meetings, recent completions and an activity feed. |
+| **Client notifications** | On client creation, a welcome message plus the quotation is prepared for **WhatsApp and email**. When a work item is completed, a completion message is prepared for both channels. When the **last piece of work is finished**, a warm, personalised thank-you note is sent once on WhatsApp and email. Updated quotes can be re-sent with one tap. |
+| **Dashboard** | Overdue, due today and due-this-week counts, a priority queue grouped by client with expand/collapse and due-date filters, outsourced deliveries expected today with the vendor name, upcoming meetings, recent completions and an activity feed. |
+| **Search** | A ⌘K / Ctrl-K command palette searches clients and jumps to any page. |
 | **History** | Completed clients keep every detail — work, amounts, quote, messages and timeline. |
 | **Usage & costs** | Per-service quoted value with studio/outsourced split, category chart, client consumption, monthly trend and normalised monthly/yearly software spend. |
 | **Settings** | Business identity, quotation defaults, message templates, delivery status, service catalogue, admin profile/password and data tools. |
@@ -89,12 +92,13 @@ If the laptop's LAN IP changes, update `APP_URL` and restart. For clients outsid
 
 ## Daily workflow
 
-1. **Add a client** → *New client*. Add their details and one or more services with due dates, vendor costs, your amounts and software. The live quotation summary shows the total. Save — the welcome message + quotation are queued for WhatsApp and email.
-2. **Open the Dashboard** every morning. The priority queue is ordered by due date; the red/amber cards show overdue and today's work. *Outsourced deliveries* lists vendor work expected today or already overdue, with the vendor name and amount.
-3. **Work the client page.** Mark a work item complete with one click. The completion message is prepared for WhatsApp and email, and the client's history is updated. Add or edit services, vendors, amounts and software any time. When the **last open work item** is completed, a heartfelt thank-you note is prepared automatically for both channels — no extra step.
-4. **Send messages.** In preview mode, open **Messages** (Notification centre), inspect exactly what the client will receive and tap *Open in WhatsApp* / *Open in mail app*. With SMTP/WhatsApp API configured, delivery is automatic.
-5. **Mark the client completed** when the engagement is over. They move to **History** with all information intact. Reopen any time (reopening starts a new engagement, so a future final completion can send a fresh thank-you note).
-6. **Review Usage & costs** monthly to see which services, clients and software subscriptions are consuming the most. Switch between *Active clients* and *All clients*.
+1. **Add a client** → *New client*. Choose **Lead / in discussion** for an enquiry that has not confirmed yet (no quotation or message is sent; follow-up reminders start), or **Confirmed client** to add their details, one or more services, vendor costs, your amounts and software. The live quotation summary shows the total. Saving a confirmed client queues the welcome message + quotation for WhatsApp and email.
+2. **Work the Leads board** (**Leads** in the sidebar). Leads are grouped by what needs doing next. Confirm a lead to build its quotation and send the welcome note, snooze the next reminder, send a follow-up digest now, or archive a lead that has gone cold. The reminder sweep nudges the team every 3 days (max 5 nudges) at 10:00 IST until each lead is confirmed or archived.
+3. **Open the Dashboard** every morning. The priority queue is grouped by client and expands to show the services behind each due date; filter it to overdue, today or this week. *Outsourced deliveries* lists vendor work expected today or already overdue, with the vendor name and amount.
+4. **Work the client page.** Mark a work item complete with one click. The completion message is prepared for WhatsApp and email, and the client's history is updated. Add or edit services, vendors, amounts and software any time. Use the per-service **Tasks** checklist for the small jobs and **Working notes** for a private log of what happened — neither is ever shown to the client. When the **last open work item** is completed, a heartfelt thank-you note is prepared automatically for both channels — no extra step.
+5. **Send messages.** In preview mode, open **Messages** (Notification centre), inspect exactly what the client will receive and tap *Open in WhatsApp* / *Open in mail app*. With SMTP/WhatsApp API configured, delivery is automatic.
+6. **Mark the client completed** when the engagement is over. They move to **History** with all information intact. Reopen any time (reopening starts a new engagement, so a future final completion can send a fresh thank-you note).
+7. **Review Usage & costs** monthly to see which services, clients and software subscriptions are consuming the most. Switch between *Active clients* and *All clients*.
 
 ### How quotations work
 
@@ -113,6 +117,7 @@ If the laptop's LAN IP changes, update `APP_URL` and restart. For clients outsid
 * Enable real delivery by editing `.env` (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#delivery-channels)) and restarting. Email: SMTP or Resend. WhatsApp: Meta Cloud API or Twilio.
 * Welcome and completion messages are deduplicated: completing the same work twice does not notify the client twice.
 * **Thank-you note:** when every piece of the client's scope is complete (all services completed, none open), one warm thank-you note is queued for WhatsApp and email. It is editable in **Settings → Message templates → Thank-you note**, can be switched off in **Settings → Notifications**, is sent only once per engagement, and is personalised with the client name, business, services worked on, total and project link. Marking the client completed directly (which closes remaining work) also sends it; moving the client to history later does not send it twice.
+* **Lead follow-up reminders:** while a client stays a **lead**, the CRM emails the team a follow-up digest every 3 days (up to 5 nudges, first one snapped to 10:00 IST). Nothing is ever sent to the lead automatically. Confirm the lead to send the welcome note + quotation, snooze to move the next nudge, or archive a lead that has gone cold. The cadence and recipient list live in the `notifications` settings object (`reminder_interval_days`, `reminder_max_nudges`, `reminder_recipients`, `reminders_enabled`, `reminder_hour`, `reminder_utc_offset`).
 
 ### How website leads sync
 
@@ -137,6 +142,7 @@ If the laptop's LAN IP changes, update `APP_URL` and restart. For clients outsid
 
 * Service value = **outsourced amount + my quoted amount** (or the line total stored on the work item); cancelled work is excluded.
 * Software monthly equivalent = monthly + yearly/12 + quarterly/3 + weekly × 52/12. One-time costs are shown separately.
+* Software lines can be **subscription**, **pay-as-you-go** or **both**. Pay-as-you-go purchases (API credits, top-ups) are recorded per line with a date and are included in internal cost tracking only — they are never shown on the client quotation, PDF or email.
 * Service totals are shown with the studio/vendor split and their share of total quoted value.
 
 ---
@@ -193,7 +199,7 @@ For a hosted database, use the provider's automated backups and point `DATABASE_
 npm test
 ```
 
-Creates a throwaway `vrushali_crm_test` database, applies the schema, boots the app on a random port and checks 28 behaviours: auth/CSRF, client + quote creation, welcome & completion messages on both channels, the automatic thank-you note when the last work item is finished (including direct client completion), PDF/HTML quotation, dashboard, usage maths, tax, catalogue management, history and logout. The test database is removed afterwards and the real data is untouched.
+Creates a throwaway `vrushali_crm_test` database, applies the schema, boots the app on a random port and checks 40 behaviours: auth/CSRF, client + quote creation, welcome & completion messages on both channels, the automatic thank-you note when the last work item is finished (including direct client completion), internal working notes, per-service tasks, usage purchases (and that they never leak onto the quotation), lead follow-up + snooze + confirm, PDF/HTML quotation, grouped dashboard, usage maths, tax, catalogue management, history and logout. The test database is removed afterwards and the real data is untouched.
 
 Development helpers (need headless Chrome with `--remote-debugging-port=9222` running):
 
@@ -215,16 +221,18 @@ server/
   setup.js              migrations, catalogue, defaults, first admin
   seed-demo.js          realistic sample data
   migrations/           versioned SQL schema
-  routes/               auth, clients, services, software, dashboard, usage,
-                        notifications, settings, website leads, NFC cards,
-                        public quotes and public NFC card pages
+  routes/               auth, clients, services, software, tasks, purchases,
+                        journal, dashboard, usage, notifications, settings,
+                        website leads, NFC cards, public quotes and public
+                        NFC card pages
   lib/                  auth, validation, settings, quote data, notifications,
-                        activity, HTTP helpers, quotation HTML/PDF renderer
+                        lead pipeline helpers, follow-up reminders, activity,
+                        HTTP helpers, quotation HTML/PDF renderer
   providers/            email (SMTP/Resend) and WhatsApp (Cloud/Twilio/link)
 public/
   app.html / login.html
   css/                  design system + layouts
-  js/                   SPA shell, views and shared UI helpers
+  js/                   SPA shell, command palette, views and shared UI helpers
 scripts/                db start/stop, smoke tests, screenshot QA
 docs/                   deployment guide + screenshots
 vrushali_figma_website/

@@ -78,6 +78,7 @@ async function main() {
 
   await runMigrations({ log: () => {} });
   for (const item of defaultCatalog) {
+    // Migration 003 seeds the Vrushali catalogue, so only add missing names.
     await query(
       `INSERT INTO services_catalog (name, category, is_system, sort_order)
        SELECT $1, $2, true, $3
@@ -86,7 +87,13 @@ async function main() {
     );
   }
   for (const [key, value] of Object.entries(defaultSettings)) {
-    await query('INSERT INTO app_settings (key, value) VALUES ($1, $2::jsonb)', [key, JSON.stringify(value)]);
+    // Migrations already seed some of these keys (e.g. notifications in 003/004),
+    // so merge the defaults rather than assuming an empty table.
+    await query(
+      `INSERT INTO app_settings (key, value) VALUES ($1, $2::jsonb)
+       ON CONFLICT (key) DO UPDATE SET value = app_settings.value || EXCLUDED.value`,
+      [key, JSON.stringify(value)]
+    );
   }
   const admin = await query(
     `INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, 'admin') RETURNING id`,
@@ -229,6 +236,156 @@ async function main() {
     assert(detail.json.services[0].software?.[0]?.software_name === 'Figma', 'software not persisted');
     pass('client detail returns services and software');
 
+    /* ---------------- internal service journal ---------------- */
+    // Operator-only working notes. Must round-trip, must be XSS-safe, and must
+    // NEVER appear on the client quotation or PDF.
+    {
+      const svc = detail.json.services[0];
+      assert(Array.isArray(svc.journal), 'journal array missing from client detail');
+      assert(svc.journal_count === 0, 'new service should start with 0 journal entries');
+
+      const mk = await request('/api/journal', {
+        method: 'POST',
+        body: { client_service_id: svc.id, body: 'called vendor about domain transfer' }
+      });
+      assert(mk.status === 201, `journal create expected 201, got ${mk.status}`);
+      const entryId = mk.json.entry.id;
+      pass('journal entry created');
+
+      // Blank bodies must be rejected by validation.
+      const blank = await request('/api/journal', {
+        method: 'POST',
+        body: { client_service_id: svc.id, body: '   ' }
+      });
+      assert(blank.status === 422, `blank journal body expected 422, got ${blank.status}`);
+      pass('blank journal entry rejected');
+
+      // XSS payload must be stored verbatim and served escaped-safe (raw JSON).
+      const xss = await request('/api/journal', {
+        method: 'POST',
+        body: { client_service_id: svc.id, body: '<script>alert(1)</script>' }
+      });
+      assert(xss.status === 201, 'xss journal create failed');
+
+      const after = await request(`/api/clients/${client.id}`);
+      const svcAfter = after.json.services.find((s) => s.id === svc.id);
+      assert(svcAfter.journal_count === 2, `expected 2 entries, got ${svcAfter.journal_count}`);
+      assert(svcAfter.journal[0].body === '<script>alert(1)</script>', 'xss body not stored verbatim');
+      pass('journal round-trips through client detail, newest first');
+
+      // Edit.
+      const patched = await request(`/api/journal/${entryId}`, {
+        method: 'PATCH',
+        body: { body: 'called vendor — rescheduled to Friday' }
+      });
+      assert(patched.status === 200, `journal patch expected 200, got ${patched.status}`);
+      assert(patched.json.entry.body.includes('rescheduled'), 'journal patch did not persist');
+      pass('journal entry edited');
+
+      // INTERNAL-ONLY: the quotation page must never contain journal text.
+      const quotePage2 = await request(new URL(client.quote_url).pathname);
+      assert(!quotePage2.text.includes('called vendor'), 'journal LEAKED onto quotation page');
+      assert(!quotePage2.text.includes('rescheduled'), 'journal edit LEAKED onto quotation page');
+      pass('journal text absent from client quotation');
+
+      // Delete.
+      const del = await request(`/api/journal/${entryId}`, { method: 'DELETE' });
+      assert(del.status === 200, `journal delete expected 200, got ${del.status}`);
+      const finalDetail = await request(`/api/clients/${client.id}`);
+      const svcFinal = finalDetail.json.services.find((s) => s.id === svc.id);
+      assert(svcFinal.journal_count === 1, `expected 1 entry after delete, got ${svcFinal.journal_count}`);
+      pass('journal entry deleted');
+    }
+
+    /* ---------------- per-service tasks + usage purchases ---------------- */
+    {
+      const svc = detail.json.services[0];
+
+      const task = await request('/api/tasks', {
+        method: 'POST',
+        body: { client_service_id: svc.id, title: 'Smoke checklist task', due_date: isoOffset(1) }
+      });
+      assert(task.status === 201, `task create expected 201, got ${task.status}: ${task.text.slice(0, 200)}`);
+      const taskId = task.json.task.id;
+
+      const toggled = await request(`/api/tasks/${taskId}`, { method: 'PATCH', body: { done: true } });
+      assert(toggled.status === 200 && toggled.json.task.done === true, 'task could not be completed');
+
+      const taskDetail = await request(`/api/clients/${client.id}`);
+      const taskSvc = taskDetail.json.services.find((s) => s.id === svc.id);
+      assert(taskSvc.task_count === 1 && taskSvc.task_done_count === 1, 'task counters not reflected in client detail');
+      pass('per-service tasks can be added, completed and read back');
+
+      // Usage-mode software plus an ad-hoc purchase. Internal cost tracking only.
+      const software = await request(`/api/services/${svc.id}/software`, {
+        method: 'POST',
+        body: { software_name: 'Smoke Usage Tool', billing_mode: 'usage', subscription_amount: 0, billing_cycle: 'monthly' }
+      });
+      assert(software.status === 201, `usage software expected 201, got ${software.status}: ${software.text.slice(0, 200)}`);
+      const purchase = await request('/api/purchases', {
+        method: 'POST',
+        body: {
+          software_id: software.json.software.id,
+          description: 'Smoke API credits',
+          amount: 750,
+          purchased_at: isoOffset(0)
+        }
+      });
+      assert(purchase.status === 201, `purchase expected 201, got ${purchase.status}: ${purchase.text.slice(0, 200)}`);
+
+      const purchaseDetail = await request(`/api/clients/${client.id}`);
+      const purchaseSvc = purchaseDetail.json.services.find((s) => s.id === svc.id);
+      const usageLine = purchaseSvc.software.find((s) => s.id === software.json.software.id);
+      assert(
+        usageLine.purchase_count === 1 && Number(usageLine.purchase_total) === 750,
+        'purchase totals missing from client detail'
+      );
+
+      const purchaseQuote = await request(new URL(client.quote_url).pathname);
+      assert(!purchaseQuote.text.includes('Smoke API credits'), 'usage purchase LEAKED onto quotation page');
+      pass('usage purchases are tracked internally and absent from the quotation');
+
+      const delTask = await request(`/api/tasks/${taskId}`, { method: 'DELETE' });
+      assert(delTask.status === 200, 'task delete failed');
+    }
+
+    /* ---------------- lead pipeline + confirm ---------------- */
+    {
+      const lead = await request('/api/clients', {
+        method: 'POST',
+        body: {
+          name: 'Smoke Test Lead',
+          business_name: 'Smoke Lead Co',
+          mobile: '9876500077',
+          email: 'lead-smoke@example.com',
+          status: 'lead',
+          lead_source: 'Referral'
+        }
+      });
+      assert(lead.status === 201, `lead create expected 201, got ${lead.status}: ${lead.text.slice(0, 200)}`);
+      const leadId = lead.json.client.id;
+      assert(lead.json.client.status === 'lead', 'lead was not saved with lead status');
+      assert(lead.json.client.next_follow_up_at, 'lead has no follow-up timestamp');
+      assert((lead.json.services || []).length === 0, 'lead unexpectedly has services');
+      assert((lead.json.notifications || []).length === 0, 'lead creation sent messages');
+
+      const snooze = await request(`/api/clients/${leadId}/snooze`, { method: 'POST', body: { days: 5 } });
+      assert(snooze.status === 200, `lead snooze expected 200, got ${snooze.status}`);
+
+      const confirm = await request(`/api/clients/${leadId}/confirm`, {
+        method: 'POST',
+        body: { services: [{ service_name: 'Branding', service_type: 'one-time', outsourced_amount: 0, my_amount: 5000 }] }
+      });
+      assert(confirm.status === 200, `lead confirm expected 200, got ${confirm.status}: ${confirm.text.slice(0, 200)}`);
+      assert(confirm.json.client.status === 'active', 'confirmed lead is not active');
+      assert(confirm.json.client.quote_number, 'confirmed lead has no quotation number');
+      assert(confirm.json.notified === 2, `confirm should queue 2 welcome messages, got ${confirm.json.notified}`);
+      pass('lead pipeline: follow-up, snooze and confirm with quotation');
+
+      const delLead = await request(`/api/clients/${leadId}`, { method: 'DELETE' });
+      assert(delLead.status === 200, 'lead cleanup failed');
+    }
+
     /* ---------------- public quotation ---------------- */
     const quotePath = new URL(client.quote_url).pathname;
     const quotePage = await request(quotePath);
@@ -258,6 +415,121 @@ async function main() {
     assert(dashboard.json.stats.vendor_pending === 17_000, `vendor pending expected 17000, got ${dashboard.json.stats.vendor_pending}`);
     assert(dashboard.json.priorities.length === 2, 'dashboard priorities mismatch');
     pass('dashboard aggregates priorities and outsourced payables');
+
+    /* Dashboard client grouping: services nested under their client, and the
+       flat priorities list must still agree with the grouped one. */
+    {
+      const groups = dashboard.json.client_groups;
+      assert(Array.isArray(groups), 'client_groups missing from dashboard payload');
+      assert(groups.length >= 1, 'expected at least one client group');
+
+      // Every service in a group belongs to that group's client, and the group
+      // count matches the service list it carries.
+      let groupedServiceCount = 0;
+      for (const g of groups) {
+        assert(g.client_id, 'client group missing client_id');
+        assert(Array.isArray(g.services) && g.services.length > 0, 'client group with no services');
+        assert(g.service_count === g.services.length, 'group service_count does not match services length');
+        for (const s of g.services) {
+          assert(s.client_id === g.client_id, 'service attributed to the wrong client group');
+          groupedServiceCount += 1;
+        }
+      }
+
+      // The flat list and the grouped list are two views of the same rows.
+      assert(
+        groupedServiceCount === dashboard.json.priorities.length,
+        `grouped services (${groupedServiceCount}) != flat priorities (${dashboard.json.priorities.length})`
+      );
+
+      // A group holding overdue or due-today work must default to open, so
+      // urgent work is never collapsed out of sight.
+      for (const g of groups) {
+        const hasUrgent = g.services.some((s) => s.due_label && /overdue|today/i.test(s.due_label));
+        if (hasUrgent) {
+          assert(g.default_open === true, `group ${g.client_name} has urgent work but default_open=false`);
+        }
+      }
+      pass('dashboard groups services under clients with due-date summaries');
+    }
+
+    /* Regression guard: days_until must never be NaN.
+       pg returns `date` columns as JS Date objects; the old daysUntil()
+       stringified them (`"Wed Dec 09 2026..."`) and sliced to `"Wed Dec 09"`,
+       yielding Invalid Date -> NaN. That NaN silently forced every row into
+       bucket 'later' and rendered garbage overdue counts ("Overdue by 9131
+       days"). Assert on the real API payload so the bug can't come back. */
+    {
+      const rows = [...(dashboard.json.priorities || [])];
+      for (const g of dashboard.json.client_groups || []) {
+        rows.push(...(g.services || []));
+      }
+      assert(rows.length > 0, 'no priority rows to check days_until on');
+
+      const dated = rows.filter((r) => r.due_date);
+      assert(dated.length > 0, 'no dated priority rows to check days_until on');
+
+      for (const r of dated) {
+        // NOTE: NaN serialises to null over JSON, and `NaN !== null` is TRUE,
+        // so a `!== null` check alone silently passes on broken data. Check
+        // both shapes explicitly and strictly.
+        assert(
+          r.days_until !== null && r.days_until !== undefined,
+          `days_until is null/undefined for dated service "${r.service_name}" (due_date=${JSON.stringify(r.due_date)}) — likely NaN serialised to null`
+        );
+        assert(
+          typeof r.days_until === 'number' && Number.isFinite(r.days_until),
+          `days_until not a finite number for "${r.service_name}": ${JSON.stringify(r.days_until)}`
+        );
+      }
+
+      // bucket must agree with days_until — the exact coupling the NaN broke.
+      for (const r of dated) {
+        const d = Number(r.days_until);
+        const expected = d < 0 ? 'overdue' : d === 0 ? 'today' : d <= 7 ? 'week' : 'later';
+        assert(
+          r.bucket === expected,
+          `bucket mismatch for "${r.service_name}": days_until=${d} bucket=${r.bucket} expected=${expected}`
+        );
+      }
+
+      // No rendered label may contain a non-numeric overdue count.
+      for (const r of rows) {
+        if (r.due_label) {
+          assert(
+            !/NaN|undefined|Invalid/i.test(String(r.due_label)),
+            `garbage due_label for "${r.service_name}": ${r.due_label}`
+          );
+        }
+      }
+      pass('days_until is a finite number and bucket agrees with it (no NaN regression)');
+    }
+
+    /* Regression guard: a client group's next_due is min(cs.due_date), which
+       pg hands back as a JS Date. The old code did
+       String(date).slice(0,10) -> "Wed Dec 09" -> Invalid Date -> NaN, which
+       surfaced as absurd overdue counts ("Overdue by 9131 days").
+       Services also serialise as full ISO timestamps, so assert the group-level
+       due summary is a finite number and a clean YYYY-MM-DD. */
+    {
+      const groups = dashboard.json.client_groups || [];
+      let checked = 0;
+      for (const g of groups) {
+        if (!g.next_due) continue;
+        checked += 1;
+
+        assert(
+          /^\d{4}-\d{2}-\d{2}$/.test(String(g.next_due)),
+          `group "${g.client_name}" next_due is not YYYY-MM-DD: ${JSON.stringify(g.next_due)}`
+        );
+        assert(
+          g.next_due_label && !/NaN|undefined|Invalid/i.test(String(g.next_due_label)),
+          `group "${g.client_name}" next_due_label is garbage: ${JSON.stringify(g.next_due_label)}`
+        );
+      }
+      assert(checked > 0, 'no client groups with next_due to check');
+      pass('client group next_due is YYYY-MM-DD with a clean label (no Date-slice bug)');
+    }
 
     const usage = await request('/api/usage');
     assert(usage.status === 200, 'usage failed');
@@ -424,6 +696,7 @@ async function main() {
     });
     assert(afterLogout.status === 401, `dashboard after logout expected 401, got ${afterLogout.status}`);
     pass('logout invalidates the session');
+
   } finally {
     await new Promise((resolve) => server.close(resolve));
     await closePool().catch(() => {});

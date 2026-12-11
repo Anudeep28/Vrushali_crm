@@ -1,5 +1,7 @@
 import express from 'express';
 import path from 'node:path';
+import fs from 'node:fs';
+import crypto from 'node:crypto';
 import os from 'node:os';
 import { pathToFileURL } from 'node:url';
 import config from './config.js';
@@ -7,9 +9,10 @@ import { ping, closePool } from './db.js';
 import { securityHeaders, csrfCookieMiddleware, csrfProtection, rateLimit, errorHandler, clientIp } from './lib/http.js';
 import { attachSession } from './lib/middleware.js';
 import { startNotificationWorker } from './lib/notify.js';
+import { startReminderWorker } from './lib/reminders.js';
 import { deleteExpiredSessions } from './lib/auth.js';
 import authRoutes from './routes/auth.js';
-import clientRoutes, { servicesRouter, softwareRouter } from './routes/clients.js';
+import clientRoutes, { servicesRouter, softwareRouter, tasksRouter, purchasesRouter, journalRouter } from './routes/clients.js';
 import catalogRoutes from './routes/catalog.js';
 import dashboardRoutes from './routes/dashboard.js';
 import usageRoutes from './routes/usage.js';
@@ -29,16 +32,32 @@ export function createApp() {
   app.use(express.json({ limit: '1mb' }));
 
   // Static assets never need a session lookup.
+  //
+  // Cache policy: JS and CSS are served with ETag-backed `no-cache`, not a
+  // max-age. This app is unbundled native ES modules — app.js does
+  // `import './views/client-detail.js'`, and the browser resolves that relative
+  // specifier without any hash of its own. A long max-age therefore let a tab
+  // that stayed open across a deploy keep running stale modules for up to an
+  // hour, which looked exactly like "the button does nothing" because the old
+  // handler was still in memory. `no-cache` still allows a cached copy to be
+  // reused, but forces revalidation (a cheap 304 when unchanged), so the code
+  // the browser runs always matches what the server has.
   app.use(
     express.static(path.join(config.root, 'public'), {
       index: false,
       dotfiles: 'deny',
       etag: true,
-      maxAge: config.isProduction ? '1h' : 0,
+      lastModified: true,
+      maxAge: 0,
       setHeaders: (res, filePath) => {
         if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-store');
-        if (filePath.endsWith('.js') || filePath.endsWith('.css')) {
-          res.setHeader('Cache-Control', config.isProduction ? 'public, max-age=3600' : 'no-cache');
+        // Revalidate every load; content-hash-free assets must never go stale.
+        else if (filePath.endsWith('.js') || filePath.endsWith('.css')) {
+          res.setHeader('Cache-Control', 'no-cache');
+        }
+        // Images/fonts are content-addressed by filename in practice and safe.
+        else {
+          res.setHeader('Cache-Control', config.isProduction ? 'public, max-age=86400' : 'no-cache');
         }
       }
     })
@@ -94,6 +113,9 @@ export function createApp() {
   app.use('/api/clients', clientRoutes);
   app.use('/api/services', servicesRouter);
   app.use('/api/software', softwareRouter);
+  app.use('/api/tasks', tasksRouter);
+  app.use('/api/purchases', purchasesRouter);
+  app.use('/api/journal', journalRouter);
   app.use('/api/catalog', catalogRoutes);
   app.use('/api/dashboard', dashboardRoutes);
   app.use('/api/usage', usageRoutes);
@@ -107,16 +129,48 @@ export function createApp() {
   app.use(quoteRouter);
 
   // App shell routes.
-  app.get('/', (req, res) => {
+  //
+  // Rewrite asset URLs with a content hash so a phone that cached an older
+  // bundle is forced to fetch the new one. Without this, mobile browsers can
+  // keep serving stale CSS/JS despite `Cache-Control: no-cache`, leaving the
+  // user looking at a UI we already replaced.
+  const assetHash = (relPath) => {
+    const abs = path.join(config.root, 'public', relPath);
+    try {
+      const buf = fs.readFileSync(abs);
+      return crypto.createHash('sha256').update(buf).digest('hex').slice(0, 10);
+    } catch {
+      return null;
+    }
+  };
+
+  const versionedAppHtml = () => {
+    const file = path.join(config.root, 'public', 'app.html');
+    try {
+      const html = fs.readFileSync(file, 'utf8');
+      // Version only local app assets (/css/... and /js/...), never CDN URLs.
+      return html.replace(
+        /(\/(?:css|js)\/[^"'?]+)(")/g,
+        (match, url, quote) => {
+          const hash = assetHash(url.slice(1));
+          return hash ? `${url}?v=${hash}${quote}` : match;
+        }
+      );
+    } catch {
+      return null;
+    }
+  };
+
+  const sendApp = (req, res) => {
     if (!req.user) return res.redirect('/login');
     res.setHeader('Cache-Control', 'no-store');
+    const rendered = versionedAppHtml();
+    if (rendered) return res.type('html').send(rendered);
     res.sendFile(path.join(config.root, 'public', 'app.html'));
-  });
-  app.get('/app', (req, res) => {
-    if (!req.user) return res.redirect('/login');
-    res.setHeader('Cache-Control', 'no-store');
-    res.sendFile(path.join(config.root, 'public', 'app.html'));
-  });
+  };
+
+  app.get('/', sendApp);
+  app.get('/app', sendApp);
   app.get('/login', (req, res) => {
     if (req.user) return res.redirect('/');
     res.setHeader('Cache-Control', 'no-store');
@@ -197,6 +251,7 @@ export async function startServer() {
   });
 
   startNotificationWorker();
+  startReminderWorker();
   await deleteExpiredSessions().catch(() => {});
   const cleanup = setInterval(() => deleteExpiredSessions().catch(() => {}), 60 * 60_000);
   cleanup.unref?.();

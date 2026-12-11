@@ -41,6 +41,7 @@ const serviceType = z.enum(['one-time', 'daily', 'weekly', 'short-term', 'long-t
 const serviceStatus = z.enum(['open', 'in_progress', 'completed', 'cancelled']);
 const priority = z.enum(['low', 'normal', 'high', 'urgent']);
 const billingCycle = z.enum(['weekly', 'monthly', 'quarterly', 'yearly', 'one-time']);
+const billingMode = z.enum(['subscription', 'usage', 'both']);
 
 export const phoneField = text(25, 'Mobile number is required.').refine(
   (value) => value.replace(/\D/g, '').length >= 6,
@@ -53,13 +54,56 @@ export const softwareInputSchema = z.object({
   vendor_name: optionalText(160),
   subscription_amount: amount.default(0),
   billing_cycle: billingCycle.default('monthly'),
+  billing_mode: billingMode.default('subscription'),
   notes: optionalText(1000)
+});
+
+// Ad-hoc usage purchase against a software line. INTERNAL COST TRACKING ONLY —
+// never rendered on the client quotation, PDF or any email.
+export const purchaseInputSchema = z.object({
+  software_id: z.string().uuid('Pick the software this purchase belongs to.'),
+  description: text(160, 'Describe the purchase.').min(1, 'Describe the purchase.'),
+  amount: amount.default(0),
+  purchased_at: dateField,
+  notes: optionalText(500)
+});
+
+export const purchaseUpdateSchema = z.object({
+  description: text(160, 'Describe the purchase.').min(1, 'Describe the purchase.').optional(),
+  amount: amount.optional(),
+  purchased_at: dateField.optional(),
+  notes: optionalText(500)
+});
+
+export const taskInputSchema = z.object({
+  client_service_id: z.string().uuid('Pick the work item this task belongs to.'),
+  title: text(200, 'Task title is required.').min(1, 'Task title is required.'),
+  done: z.boolean().default(false),
+  due_date: dateField
+});
+
+export const taskUpdateSchema = z.object({
+  title: text(200, 'Task title is required.').min(1, 'Task title is required.').optional(),
+  done: z.boolean().optional(),
+  due_date: dateField
+});
+
+/* Internal work journal — operator-only running notes per service.
+   Never rendered on a quote, invoice, PDF or email. */
+export const journalInputSchema = z.object({
+  client_service_id: z.string().uuid('Pick the work item this note belongs to.'),
+  body: text(5000, 'Write something before saving.').min(1, 'Write something before saving.')
+});
+
+export const journalUpdateSchema = z.object({
+  body: text(5000, 'Write something before saving.').min(1, 'Write something before saving.').optional()
 });
 
 export const serviceInputSchema = z.object({
   id: z.string().uuid().optional(),
   service_id: z.union([z.string().uuid(), z.null(), z.undefined()]).transform((v) => v ?? null),
   service_name: text(120, 'Service name is required.').min(1, 'Service name is required.'),
+  short_name: optionalText(40),
   service_type: serviceType.default('one-time'),
   status: serviceStatus.default('open'),
   priority: priority.default('normal'),
@@ -72,17 +116,39 @@ export const serviceInputSchema = z.object({
   software: z.array(softwareInputSchema).max(30).default([])
 });
 
-export const clientCreateSchema = z.object({
-  name: text(120, 'Client name is required.').min(2, 'Please enter the client name.'),
-  business_name: optionalText(160),
-  mobile: phoneField,
-  email: emailField,
-  address: optionalText(500),
-  notes: optionalText(2000),
-  next_meeting_at: meetingField,
-  services: z.array(serviceInputSchema).min(1, 'Add at least one service to quote.').max(40),
-  send_welcome: z.boolean().default(true)
-});
+export const clientCreateSchema = z
+  .object({
+    name: text(120, 'Client name is required.').min(2, 'Please enter the client name.'),
+    business_name: optionalText(160),
+    mobile: phoneField,
+    email: emailField,
+    address: optionalText(500),
+    notes: optionalText(2000),
+    next_meeting_at: meetingField,
+    status: z.enum(['lead', 'active']).default('active'),
+    lead_source: optionalText(120),
+    next_follow_up_at: meetingField,
+    services: z.array(serviceInputSchema).max(40).default([]),
+    send_welcome: z.boolean().default(true)
+  })
+  .superRefine((value, ctx) => {
+    // A confirmed client needs at least one priced service to quote. A lead in
+    // discussion may be saved with no scope yet.
+    if (value.status === 'active' && value.services.length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['services'],
+        message: 'Add at least one service to quote.'
+      });
+    }
+    if (value.status === 'lead' && value.services.length > 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['services'],
+        message: 'Leads cannot carry a quotation yet — confirm the lead to add work.'
+      });
+    }
+  });
 
 export const clientUpdateSchema = z.object({
   name: text(120).min(2).optional(),
@@ -91,7 +157,9 @@ export const clientUpdateSchema = z.object({
   email: emailField.optional(),
   address: optionalText(500).optional(),
   notes: optionalText(2000).optional(),
-  next_meeting_at: meetingField.optional()
+  next_meeting_at: meetingField.optional(),
+  lead_source: optionalText(120).optional(),
+  next_follow_up_at: meetingField.optional()
 });
 
 export const serviceUpdateSchema = z.object({
@@ -113,6 +181,7 @@ export const softwareUpdateSchema = z.object({
   vendor_name: optionalText(160).optional(),
   subscription_amount: amount.optional(),
   billing_cycle: billingCycle.optional(),
+  billing_mode: billingMode.optional(),
   notes: optionalText(1000).optional()
 });
 
@@ -208,6 +277,30 @@ export const settingsSchema = z.object({
 export const notificationTestSchema = z.object({
   channel: z.enum(['email', 'whatsapp']),
   recipient: z.string().trim().min(3, 'Recipient is required.').max(200)
+});
+
+/**
+ * Public website enquiry. Intentionally separate from clientCreateSchema:
+ * the website collects a person + a problem, not services, status or pricing.
+ * Mobile is required so the enquiry can become a follow-up-able lead.
+ */
+export const websiteEnquirySchema = z.object({
+  name: text(120, 'Please tell us your name.').min(2, 'Please tell us your name.'),
+  business: optionalText(160),
+  mobile: phoneField,
+  email: z
+    .string({ required_error: 'Email is required.' })
+    .trim()
+    .min(1, 'Email is required.')
+    .refine((value) => isEmail(value), 'Please enter a valid email address.'),
+  interest: optionalText(120),
+  data_place: optionalText(120),
+  message: text(2000, 'Tell us a little about the problem.').min(5, 'Tell us a little about the problem.'),
+  // Honeypot: humans never see or fill this. Validated leniently so the route
+  // can answer 200 (and teach a bot nothing) instead of exposing a 422 trap.
+  website: z.string().max(500).optional().default(''),
+  // Milliseconds between form mount and submit; forms filled in under 1.2s are bots.
+  elapsed_ms: z.coerce.number().int().min(0).max(600000).optional().default(0)
 });
 
 /** Validate data and throw a friendly 422 with field-level details. */

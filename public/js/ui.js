@@ -20,6 +20,146 @@ export function raw(value) {
   return new SafeHtml(String(value ?? ''));
 }
 
+/**
+ * Render a small, safe subset of Markdown to HTML.
+ *
+ * Escape FIRST, then apply formatting to the escaped text. That ordering is the
+ * whole security story: any `<script>` in the note is already `&lt;script&gt;`
+ * before a single regex runs, so no user-authored angle bracket can ever reach
+ * the DOM as a tag. The only HTML that survives is what this function emits.
+ *
+ * Supported: headings (#..######), **bold**, *italic* / _italic_, `code`,
+ * [text](url), unordered lists (-, *, +), ordered lists (1.), blockquotes (>),
+ * horizontal rules (---), and paragraph/line-break structure.
+ *
+ * Line breaks are preserved by rendering paragraphs as separate <p> and single
+ * newlines as <br> — this is what fixes bullet points "crumbling together",
+ * which happened because the old markup was one <p> and HTML collapses
+ * consecutive newlines into a space.
+ */
+export function markdown(value) {
+  const source = String(value ?? '').replace(/\r\n?/g, '\n');
+  if (!source.trim()) return raw('');
+
+  // 1. Escape everything up front.
+  let text = escapeHtml(source);
+
+  // 2. Extract fenced/inline code first so later rules cannot chew its contents.
+  const codeStore = [];
+  const stash = (html) => {
+    codeStore.push(html);
+    return `\u0000C${codeStore.length - 1}\u0000`;
+  };
+  text = text.replace(/```([\s\S]*?)```/g, (_m, body) => `\n${stash(`<pre><code>${body.replace(/^\n/, '')}</code></pre>`)}\n`);
+  text = text.replace(/`([^`\n]+)`/g, (_m, body) => stash(`<code>${body}</code>`));
+
+  const inline = (chunk) =>
+    chunk
+      // [text](url) — only http(s)/mailto/relative; entities already escaped.
+      .replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, (m, label, url) => {
+        const safe = /^(https?:\/\/|\/|mailto:)/i.test(url) ? url : null;
+        if (!safe) return m;
+        const external = /^https?:\/\//i.test(safe);
+        const attrs = external ? ' target="_blank" rel="noopener noreferrer"' : '';
+        return `<a href="${safe}"${attrs}>${label}</a>`;
+      })
+      .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/(^|[\s(])\*([^*\n]+)\*/g, '$1<em>$2</em>')
+      .replace(/(^|[\s(])_([^_\n]+)_/g, '$1<em>$2</em>')
+      .replace(/~~([^~\n]+)~~/g, '<del>$1</del>');
+
+  const restore = (html) => html.replace(/\u0000C(\d+)\u0000/g, (_m, i) => codeStore[Number(i)] ?? '');
+
+  // 3. Block pass: group lines into lists, quotes, headings, paragraphs.
+  const lines = text.split('\n');
+  const out = [];
+  let list = null; // { type: 'ul' | 'ol', items: [] }
+  let para = [];
+  let quote = [];
+
+  const flushPara = () => {
+    if (!para.length) return;
+    // A stashed <pre> block must never be wrapped in a <p> (invalid nesting).
+    // Split the run on standalone placeholder lines and emit those bare.
+    let buffer = [];
+    const emit = () => {
+      if (!buffer.length) return;
+      out.push(`<p>${inline(buffer.join('<br>'))}</p>`);
+      buffer = [];
+    };
+    for (const chunk of para) {
+      if (/^\u0000C\d+\u0000$/.test(chunk.trim())) {
+        emit();
+        out.push(chunk.trim());
+      } else {
+        buffer.push(chunk);
+      }
+    }
+    emit();
+    para = [];
+  };
+  const flushList = () => {
+    if (!list) return;
+    out.push(`<${list.type}>${list.items.map((i) => `<li>${inline(i)}</li>`).join('')}</${list.type}>`);
+    list = null;
+  };
+  const flushQuote = () => {
+    if (!quote.length) return;
+    out.push(`<blockquote>${inline(quote.join('<br>'))}</blockquote>`);
+    quote = [];
+  };
+  const flushAll = () => {
+    flushPara();
+    flushList();
+    flushQuote();
+  };
+
+  for (const line of lines) {
+    if (!line.trim()) {
+      flushAll();
+      continue;
+    }
+    const heading = /^(#{1,6})\s+(.*)$/.exec(line);
+    const ulItem = /^\s*[-*+]\s+(.*)$/.exec(line);
+    const olItem = /^\s*\d+[.)]\s+(.*)$/.exec(line);
+    const quoteLine = /^\s*&gt;\s?(.*)$/.exec(line); // '>' is escaped to &gt;
+    const hr = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line);
+
+    if (hr) {
+      flushAll();
+      out.push('<hr>');
+      continue;
+    }
+    if (heading) {
+      flushAll();
+      const level = heading[1].length;
+      out.push(`<h${level}>${inline(heading[2].trim())}</h${level}>`);
+      continue;
+    }
+    if (ulItem || olItem) {
+      flushPara();
+      flushQuote();
+      const type = ulItem ? 'ul' : 'ol';
+      if (list && list.type !== type) flushList();
+      if (!list) list = { type, items: [] };
+      list.items.push((ulItem || olItem)[1].trim());
+      continue;
+    }
+    if (quoteLine) {
+      flushPara();
+      flushList();
+      quote.push(quoteLine[1].trim());
+      continue;
+    }
+    flushList();
+    flushQuote();
+    para.push(line);
+  }
+  flushAll();
+
+  return raw(restore(out.join('')));
+}
+
 function serialise(value) {
   if (value === null || value === undefined || value === false) return '';
   if (value === true) return '';
@@ -292,6 +432,7 @@ export function dueMeta(dueDate) {
 /* ------------------------------------------------------------------ */
 
 const STATUS_META = {
+  lead: { label: 'Lead', tone: 'warning' },
   active: { label: 'Active', tone: 'success' },
   completed: { label: 'Completed', tone: 'muted' },
   archived: { label: 'Archived', tone: 'muted' },
@@ -393,22 +534,76 @@ export function applyBrand(brand) {
 
 const TOAST_ICONS = { success: 'check-circle', error: 'alert', info: 'sparkles', warning: 'alert' };
 
-export function toast(message, type = 'info', timeout = 4200) {
+/**
+ * Show a toast.
+ *
+ * `options.undo` turns the toast into an undo affordance (Sonner pattern):
+ * the dismiss timer pauses while the user hovers or focuses the toast, so a
+ * destructive action stays recoverable as long as they are looking at it.
+ *   toast('Client archived', 'success', { undo: () => restoreClient() })
+ * The 3rd argument still accepts a plain number for backwards compatibility.
+ */
+export function toast(message, type = 'info', options = 4200) {
   const root = document.getElementById('toast-root');
-  if (!root) return;
+  if (!root) return null;
+  const opts = typeof options === 'number' ? { timeout: options } : options || {};
+  const timeout = opts.timeout ?? (opts.undo ? 6500 : 4200);
+
   const element = document.createElement('div');
-  element.className = `toast toast-${type}`;
-  element.innerHTML = html`${icon(TOAST_ICONS[type] || 'sparkles')}<span>${message}</span>`.toString();
+  element.className = `toast toast-${type}${opts.undo ? ' toast-has-action' : ''}`;
+  element.innerHTML = html`
+    ${icon(TOAST_ICONS[type] || 'sparkles')}
+    <span class="toast-message">${message}</span>
+    ${opts.undo ? html`<button class="toast-action" type="button">${opts.undoLabel || 'Undo'}</button>` : ''}
+  `.toString();
   root.append(element);
+
+  let dismissed = false;
+  let remaining = timeout;
+  let startedAt = Date.now();
+  let timer = null;
+
   const remove = () => {
+    if (dismissed) return;
+    dismissed = true;
+    clearTimeout(timer);
     element.classList.add('toast-leaving');
     setTimeout(() => element.remove(), 200);
   };
-  const timer = setTimeout(remove, timeout);
-  element.addEventListener('click', () => {
+  const start = () => {
+    startedAt = Date.now();
+    timer = setTimeout(remove, remaining);
+  };
+  const pause = () => {
+    if (dismissed) return;
     clearTimeout(timer);
-    remove();
-  });
+    remaining = Math.max(0, remaining - (Date.now() - startedAt));
+  };
+  start();
+
+  /* Pause on hover/focus when the toast carries an action — the Sonner
+     behaviour that keeps an undo clickable instead of vanishing under the
+     cursor. Plain toasts still dismiss on click. */
+  if (opts.undo) {
+    element.addEventListener('mouseenter', pause);
+    element.addEventListener('focusin', pause);
+    element.addEventListener('mouseleave', start);
+    element.addEventListener('focusout', start);
+    const actionButton = element.querySelector('.toast-action');
+    actionButton?.addEventListener('click', () => {
+      pause();
+      remove();
+      try {
+        opts.undo();
+      } catch (error) {
+        console.error('Toast undo failed', error);
+      }
+    });
+  } else {
+    element.addEventListener('click', remove);
+  }
+
+  return { remove, element };
 }
 
 /* ------------------------------------------------------------------ */
@@ -581,6 +776,63 @@ export function safeExternalUrl(value) {
 
 export function skeletonRows(count = 4) {
   return html`<div class="skeleton-list">${Array.from({ length: count }, () => html`<div class="skeleton skeleton-row"></div>`)}</div>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Inline form validation                                              */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Mark one field invalid and show the message beneath it.
+ *
+ * Sets `aria-invalid` and points `aria-describedby` at the message, so a
+ * screen reader announces the error when focus lands on the input — the
+ * visual red border alone is not an accessible error state.
+ *
+ * Pairs with `clearFieldErrors(scope)` on submit / input.
+ */
+export function setFieldError(input, message, scope = document) {
+  if (!input) return;
+  const field = input.closest('.field, .form-field, [data-field]') || input.parentElement;
+  if (!field) return;
+  field.classList.add('has-error');
+
+  let errorNode = field.querySelector('.field-error');
+  if (!errorNode) {
+    errorNode = document.createElement('p');
+    errorNode.className = 'field-error';
+    field.append(errorNode);
+  }
+  if (!errorNode.id) {
+    const base = input.id || input.name || 'field';
+    errorNode.id = `${base}-error`;
+  }
+  errorNode.textContent = message || '';
+  input.setAttribute('aria-invalid', 'true');
+  input.setAttribute('aria-describedby', errorNode.id);
+}
+
+/** Clear every error inside `scope` (defaults to the whole page). */
+export function clearFieldErrors(scope = document) {
+  scope.querySelectorAll('.has-error').forEach((node) => node.classList.remove('has-error'));
+  scope.querySelectorAll('.field-error').forEach((node) => {
+    node.textContent = '';
+  });
+  scope.querySelectorAll('[aria-invalid="true"]').forEach((node) => {
+    node.removeAttribute('aria-invalid');
+    const describedBy = node.getAttribute('aria-describedby') || '';
+    const remaining = describedBy
+      .split(/\s+/)
+      .filter((id) => id && !id.endsWith('-error'))
+      .join(' ');
+    if (remaining) node.setAttribute('aria-describedby', remaining);
+    else node.removeAttribute('aria-describedby');
+  });
+}
+
+/** Move focus to the first invalid field so the user sees what to fix. */
+export function focusFirstInvalid(scope = document) {
+  scope.querySelector('[aria-invalid="true"]')?.focus?.();
 }
 
 export function pageIntro({ eyebrow, title, subtitle, actions }) {
