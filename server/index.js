@@ -167,7 +167,7 @@ export async function startServer() {
   const app = createApp();
   const server = app.listen(config.port, config.host, () => {
     console.log('');
-    console.log('  Vrushali Digital CRM');
+    console.log('  Rayen Media CRM');
     console.log(`  Local:   http://localhost:${config.port}`);
     for (const address of lanAddresses()) {
       console.log(`  Network: http://${address}:${config.port}   (open on phone/tablet)`);

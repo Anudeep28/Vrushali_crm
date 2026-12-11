@@ -53,7 +53,7 @@ function getTransporter() {
 /** Wrap a plain-text message in a clean, brand-aware HTML email. */
 export function renderEmailHtml({ text, business = {}, ctaUrl, ctaLabel }) {
   const accent = business.accent || '#7c3aed';
-  const company = escapeHtml(business.name || 'Vrushali Digital');
+  const company = escapeHtml(business.name || 'Rayen Media');
   const owner = escapeHtml(business.owner_name || '');
   const contact = [
     business.email ? escapeHtml(business.email) : '',
@@ -87,7 +87,7 @@ export function renderEmailHtml({ text, business = {}, ctaUrl, ctaLabel }) {
         <tr><td style="height:6px;background:${accent}"></td></tr>
         <tr><td style="padding:28px 30px 6px">
           <div style="font-size:19px;font-weight:700;letter-spacing:-.2px">${company}</div>
-          <div style="font-size:12px;color:#8b849f;margin-top:3px">${escapeHtml(business.tagline || 'Digital & Social Marketing Studio')}</div>
+          <div style="font-size:12px;color:#8b849f;margin-top:3px">${escapeHtml(business.tagline || 'Bold Ideas, Powerful Brands')}</div>
         </td></tr>
         <tr><td style="padding:14px 30px 26px;font-size:14.5px;line-height:1.62;color:#3b3550">${bodyHtml}${cta}</td></tr>
         <tr><td style="padding:18px 30px;background:#faf9fd;border-top:1px solid #efecf6;font-size:12px;color:#8b849f;line-height:1.6">

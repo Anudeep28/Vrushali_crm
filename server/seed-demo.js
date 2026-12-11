@@ -1,5 +1,5 @@
 /**
- * seed-demo.js — rich, realistic demo data for the Vrushali Digital CRM.
+ * seed-demo.js — rich, realistic demo data for the Rayen Media CRM.
  *
  *   npm run seed:demo        (node server/seed-demo.js)
  *
@@ -20,7 +20,7 @@ import config from './config.js';
 import { pool, closePool } from './db.js';
 
 const TZ = 'Asia/Kolkata';
-const COMPANY = 'Vrushali Digital';
+const COMPANY = 'Rayen Media';
 const COMPANY_PHONE = '+91 90000 00000';
 
 /* ------------------------------------------------------------------------- */
@@ -1404,7 +1404,7 @@ async function insertDemoData(tx, admin, catalogue) {
 
 async function main() {
   console.log('');
-  console.log('  Vrushali Digital CRM — demo data seed');
+  console.log('  Rayen Media CRM — demo data seed');
   console.log('  -------------------------------------');
 
   const admins = await pool.query(

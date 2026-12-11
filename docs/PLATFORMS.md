@@ -1,4 +1,4 @@
-# Platforms Used to Build the Vrushali Digital CRM
+# Platforms Used to Build the Rayen Media CRM
 
 The CRM is a self-hosted web application for a digital marketing studio. It runs on a Windows laptop and uses PostgreSQL, with no external SaaS required.
 

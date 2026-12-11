@@ -77,7 +77,7 @@ Runs 24/7 and is reachable anywhere. A 1–2 GB VPS is enough for a studio.
 6. Run with systemd. Create `/etc/systemd/system/vrushali-crm.service`:
    ```ini
    [Unit]
-   Description=Vrushali Digital CRM
+   Description=Rayen Media CRM
    After=network.target postgresql.service
 
    [Service]
@@ -146,7 +146,7 @@ The default configuration is **preview mode**: every message is prepared and sto
    SMTP_SECURE=false
    SMTP_USER=yourstudio@gmail.com
    SMTP_PASS=the16characterapppassword
-   EMAIL_FROM=Vrushali Digital <yourstudio@gmail.com>
+   EMAIL_FROM=Rayen Media <yourstudio@gmail.com>
    EMAIL_REPLY_TO=yourstudio@gmail.com
    ```
 3. Restart the app. Open **Settings → Notifications**, send a test email to yourself, then check the Notification centre status.
@@ -159,7 +159,7 @@ Notes: Gmail has sending limits (~500/day for a personal account). Put a custom-
 ```
 EMAIL_MODE=resend
 RESEND_API_KEY=re_...
-EMAIL_FROM=Vrushali Digital <hello@yourdomain.com>
+EMAIL_FROM=Rayen Media <hello@yourdomain.com>
 ```
 Verify the sending domain in Resend first. No SMTP server needed.
 

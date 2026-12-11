@@ -1,4 +1,4 @@
-# Vrushali Digital CRM
+# Rayen Media CRM
 
 A complete client & work CRM for a digital and social marketing studio. It replaces spreadsheets and chat-thread chaos with one calm workspace: clients, service work, automated quotations, WhatsApp/email updates, deadline priorities and a cost/usage breakdown.
 

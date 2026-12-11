@@ -221,7 +221,7 @@ function setPageMeta({ title, subtitle }) {
     shell.topSubtitle.textContent = subtitle || '';
     shell.topSubtitle.hidden = !subtitle;
   }
-  document.title = `${shell.topTitle.textContent} · ${state.settings?.business?.name || 'Vrushali Digital'} CRM`;
+  document.title = `${shell.topTitle.textContent} · ${state.settings?.business?.name || 'Rayen Media'} CRM`;
 }
 
 function runCleanups() {

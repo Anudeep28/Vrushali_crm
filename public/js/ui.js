@@ -371,18 +371,20 @@ export function applyAccent(hex) {
 export function applyBrand(brand) {
   if (!brand) return;
   applyAccent(brand.accent);
-  const mark = initials(brand.owner_name || brand.name || 'V').slice(0, 1);
+  const mark = initials(brand.name || brand.owner_name || 'R').slice(0, 1);
   document.querySelectorAll('#brand-mark, .brand-mark').forEach((el) => {
     if (el.textContent.trim().length <= 2) el.textContent = mark;
   });
   const nameEl = document.getElementById('brand-name');
-  if (nameEl) nameEl.textContent = brand.name || 'Vrushali Digital';
+  if (nameEl) nameEl.textContent = brand.name || 'Rayen Media';
+  const taglineEl = document.getElementById('brand-tagline');
+  if (taglineEl && brand.tagline) taglineEl.textContent = brand.tagline;
   const mobile = document.getElementById('auth-mobile-brand');
-  if (mobile) mobile.textContent = `${brand.name || 'Vrushali Digital'} CRM`;
+  if (mobile) mobile.textContent = `${brand.name || 'Rayen Media'} CRM`;
   const foot = document.getElementById('auth-foot');
   if (foot && brand.tagline) foot.textContent = `${brand.tagline} · India`;
   const brandName = document.querySelector('.auth-brand-name');
-  if (brandName) brandName.textContent = brand.name || 'Vrushali Digital';
+  if (brandName) brandName.textContent = brand.name || 'Rayen Media';
 }
 
 /* ------------------------------------------------------------------ */

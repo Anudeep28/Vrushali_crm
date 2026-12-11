@@ -302,8 +302,8 @@ export default {
               <section class="card quote-summary">
                 <div class="quote-summary-head">
                   <span class="eyebrow">Live quotation</span>
-                  <h3>${settings.business?.name || 'Vrushali Digital'}</h3>
-                  <p>${settings.business?.tagline || 'Digital & social marketing studio'}</p>
+                  <h3>${settings.business?.name || 'Rayen Media'}</h3>
+                  <p>${settings.business?.tagline || 'Bold Ideas, Powerful Brands'}</p>
                 </div>
                 <div class="quote-summary-body">
                   <div class="summary-row"><span>Services</span><strong id="summary-count">1</strong></div>

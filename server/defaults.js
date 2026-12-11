@@ -57,13 +57,13 @@ export const priorityLabels = {
 
 export const defaultSettings = {
   business: {
-    name: 'Vrushali Digital',
+    name: 'Rayen Media',
     owner_name: 'Vrushali',
-    tagline: 'Digital & Social Marketing Studio',
-    email: 'hello@vrushalidigital.in',
-    phone: '+91 90000 00000',
-    website: 'https://vrushalidigital.in',
-    address: '',
+    tagline: 'Bold Ideas, Powerful Brands',
+    email: 'vrushalilawande@rayenmedia.com',
+    phone: '+91 87880 82757',
+    website: '',
+    address: 'B Wing, Sajjangad, Kamdenu Estate, Hadapsar, Pune, Maharashtra, India',
     gstin: '',
     accent: '#7c3aed',
     currency: 'INR'

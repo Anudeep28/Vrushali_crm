@@ -76,7 +76,7 @@ export default {
             </div>
             <div class="field col-12">
               <label for="b-tagline">Tagline</label>
-              <input class="input" id="b-tagline" value="${b.tagline || ''}" placeholder="e.g. Digital & Social Marketing Studio">
+              <input class="input" id="b-tagline" value="${b.tagline || ''}" placeholder="e.g. Bold Ideas, Powerful Brands">
             </div>
             <div class="field col-6">
               <label for="b-email">Business email</label>
@@ -114,7 +114,7 @@ export default {
             <div class="field col-4">
               <label>Preview</label>
               <div class="accent-preview">
-                <span class="brand-mark" style="background:${b.accent || '#7c3aed'}">${(b.owner_name || b.name || 'V').slice(0, 1).toUpperCase()}</span>
+                <span class="brand-mark" style="background:${b.accent || '#7c3aed'}">${(b.name || b.owner_name || 'R').slice(0, 1).toUpperCase()}</span>
                 <span class="muted small">Shown across the CRM, quote and emails.</span>
               </div>
             </div>

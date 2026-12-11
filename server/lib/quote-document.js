@@ -1,5 +1,5 @@
 /**
- * Client-facing quotation documents for Vrushali Digital.
+ * Client-facing quotation documents for Rayen Media.
  *
  * Two renderers share one normalised data model:
  *   renderQuoteHtml(data)  -> complete standalone HTML page (public /q/<token> view)
@@ -291,7 +291,7 @@ function normaliseTotals(rawTotals, items) {
 function normaliseBusiness(rawBusiness) {
   const business = rawBusiness && typeof rawBusiness === 'object' ? rawBusiness : {};
   return {
-    name: firstText(business.name, 'Vrushali Digital'),
+    name: firstText(business.name, 'Rayen Media'),
     owner_name: asText(business.owner_name),
     tagline: asText(business.tagline),
     email: asText(business.email),

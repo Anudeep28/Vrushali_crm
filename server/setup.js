@@ -65,7 +65,7 @@ async function seedAdmin(log) {
 async function main() {
   const log = (message) => console.log(message);
   log('');
-  log('  Vrushali Digital CRM — database setup');
+  log('  Rayen Media CRM — database setup');
   log('  ------------------------------------');
   log(`  Database: ${config.db.connectionString.replace(/:\/\/[^@]*@/, '://***@')}`);
 

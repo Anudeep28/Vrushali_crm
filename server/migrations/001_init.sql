@@ -1,4 +1,4 @@
--- 001_init.sql — core schema for the Vrushali Digital CRM
+-- 001_init.sql — core schema for the Rayen Media CRM
 -- Applied inside a transaction by server/migrate.js
 
 CREATE TABLE users (

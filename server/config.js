@@ -48,7 +48,7 @@ export const config = {
   },
   email: {
     mode: (env.EMAIL_MODE || 'console').toLowerCase(),
-    from: env.EMAIL_FROM || 'Vrushali Digital <hello@vrushalidigital.in>',
+    from: env.EMAIL_FROM || 'Rayen Media <vrushalilawande@rayenmedia.com>',
     replyTo: env.EMAIL_REPLY_TO || '',
     smtp: {
       host: env.SMTP_HOST || '',

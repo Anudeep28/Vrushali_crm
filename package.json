@@ -2,7 +2,7 @@
   "name": "vrushali-crm",
   "version": "1.0.0",
   "private": true,
-  "description": "Vrushali Digital CRM - client, work, quotation and usage management for a digital & social marketing studio",
+  "description": "Rayen Media CRM - client, work, quotation and usage management for a digital & social marketing studio",
   "type": "module",
   "main": "server/index.js",
   "engines": {
