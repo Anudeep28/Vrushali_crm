@@ -102,7 +102,7 @@ If the laptop's LAN IP changes, update `APP_URL` and restart. For clients outsid
 
 ### How quotations work
 
-* Quote numbers look like `VD-2026-1001` and are generated automatically (prefix configurable).
+* Quote numbers look like `RM-2026-1001` and are generated automatically (prefix configurable in **Settings → Quotation**; older quotes keep the prefix they were issued with).
 * Each client gets a private, unguessable link (`/q/<token>`) and a matching PDF (`/q/<token>/pdf`).
 * The client-facing quotation shows **services, due dates, service totals, tax and grand total only**. Vendor costs, your margin and software subscriptions stay internal — the client never sees them.
 * The public page is print-ready and mobile-friendly; the PDF is A4, paginated and attached to the email when email delivery is enabled.

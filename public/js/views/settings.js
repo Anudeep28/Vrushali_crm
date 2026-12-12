@@ -133,8 +133,8 @@ export default {
           <div class="form-grid">
             <div class="field col-4">
               <label for="q-prefix">Quote number prefix</label>
-              <input class="input" id="q-prefix" value="${q.prefix || 'VD'}" maxlength="8">
-              <p class="hint">Example: ${q.prefix || 'VD'}-2026-1001</p>
+              <input class="input" id="q-prefix" value="${q.prefix || 'RM'}" maxlength="8">
+              <p class="hint">Example: ${q.prefix || 'RM'}-2026-1001</p>
             </div>
             <div class="field col-4">
               <label for="q-validity">Validity (days)</label>

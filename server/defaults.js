@@ -69,7 +69,7 @@ export const defaultSettings = {
     currency: 'INR'
   },
   quote: {
-    prefix: 'VD',
+    prefix: 'RM',
     validity_days: 15,
     tax_percent: 0,
     tax_label: 'GST',

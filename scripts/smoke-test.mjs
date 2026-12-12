@@ -216,7 +216,7 @@ async function main() {
     const created = await request('/api/clients', { method: 'POST', body: createPayload });
     assert(created.status === 201, `client create expected 201, got ${created.status}: ${created.text.slice(0, 200)}`);
     const client = created.json.client;
-    assert(/^VD-\d{4}-\d+$/.test(client.quote_number), `unexpected quote number ${client.quote_number}`);
+    assert(/^RM-\d{4}-\d+$/.test(client.quote_number), `unexpected quote number ${client.quote_number}`);
     assert(created.json.services.length === 2, 'expected 2 services');
     assert(Number(created.json.totals.total) === 40_000, `expected total 40000, got ${created.json.totals.total}`);
     assert(created.json.notified === 2, `expected 2 welcome messages queued, got ${created.json.notified}`);

@@ -88,7 +88,7 @@ function initialsOf(name) {
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part.charAt(0).toUpperCase());
-  return parts.join('') || 'VD';
+  return parts.join('') || 'RM';
 }
 
 function moneyHTML(value) {

@@ -1115,7 +1115,7 @@ async function insertDemoData(tx, admin, catalogue) {
   for (const spec of data.clients) {
     let quoteNumber;
     do {
-      quoteNumber = `VD-${QUOTE_YEAR}-${quoteSequence}`;
+      quoteNumber = `RM-${QUOTE_YEAR}-${quoteSequence}`;
       quoteSequence += 1;
     } while (usedNumbers.has(quoteNumber));
     usedNumbers.add(quoteNumber);

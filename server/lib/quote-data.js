@@ -15,7 +15,7 @@ export async function ensureQuoteIdentity(clientId) {
   if (existing.quote_token && existing.quote_number) return existing;
 
   const settings = await getSettings();
-  const prefix = String(settings.quote.prefix || 'VD').replace(/[^a-z0-9]/gi, '').toUpperCase().slice(0, 8) || 'VD';
+  const prefix = String(settings.quote.prefix || 'RM').replace(/[^a-z0-9]/gi, '').toUpperCase().slice(0, 8) || 'RM';
   const year = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric' }).format(new Date());
   const token = existing.quote_token || randomToken(18);
 
